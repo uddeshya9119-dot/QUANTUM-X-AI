@@ -1,0 +1,17 @@
+
+{
+  "name": "quantum-x-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QUANTUM X AI Android App",
+  "scripts": {
+    "build": "echo Android build ready"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  }
+}
