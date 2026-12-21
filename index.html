@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUANTUM X AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d1b;color:white;
+ font-family:Arial,sans-serif;
+ display:flex;flex-direction:column;height:100dvh
+}
+header{
+ padding:18px;background:#111a30;
+ border-bottom:1px solid #263657;
+ display:flex;align-items:center;gap:12px
+}
+.logo{
+ width:42px;height:42px;border-radius:14px;
+ background:linear-gradient(135deg,#00d4ff,#7548ff);
+ display:grid;place-items:center;font-weight:bold;font-size:20px
+}
+header h2{margin:0;font-size:19px}
+header small{color:#31e7a1}
+#messages{
+ flex:1;overflow-y:auto;padding:18px;
+ display:flex;flex-direction:column;gap:14px
+}
+.msg{
+ padding:13px 15px;border-radius:16px;
+ max-width:88%;line-height:1.55;white-space:pre-wrap
+}
+.user{background:#354b91;align-self:flex-end}
+.ai{background:#17243b;align-self:flex-start}
+.welcome{text-align:center;margin:auto;color:#b8c7e8}
+.welcome h1{color:#68d9ff}
+footer{padding:12px;background:#111a30}
+form{display:flex;gap:8px}
+input{
+ flex:1;min-width:0;padding:14px;
+ border-radius:14px;border:1px solid #344568;
+ background:#080d1b;color:white;font-size:16px
+}
+button{
+ border:0;border-radius:13px;padding:0 19px;
+ background:#6655ff;color:white;font-size:16px
+}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">QX</div>
+ <div>
+  <h2>QUANTUM X AI</h2>
+  <small>● Online AI Assistant</small>
+ </div>
+</header>
+
+<div id="messages">
+ <div class="welcome">
+  <h1>QUANTUM X</h1>
+  <p>नमस्ते! मैं आपका AI Assistant हूँ।<br>मुझसे कुछ भी पूछिए।</p>
+ </div>
+</div>
+
+<footer>
+ <form id="chatForm">
+  <input id="message" placeholder="अपना सवाल लिखें..." autocomplete="off" required>
+  <button id="send">Send</button>
+ </form>
+</footer>
+
+<script>
+const API="https://quantum-x-ai.onrender.com/chat";
+const messages=document.getElementById("messages");
+const form=document.getElementById("chatForm");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+
+function addMessage(text,type){
+ const welcome=messages.querySelector(".welcome");
+ if(welcome) welcome.remove();
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ messages.appendChild(div);
+ messages.scrollTop=messages.scrollHeight;
+ return div;
+}
+
+form.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+ const question=input.value.trim();
+ if(!question)return;
+ addMessage(question,"user");
+ input.value="";
+ send.disabled=true;
+ send.textContent="...";
+ const reply=addMessage("QUANTUM X सोच रहा है...","ai");
+
+ try{
+  const response=await fetch(API,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:question})
+  });
+  const data=await response.json();
+  if(!response.ok) throw new Error(
+   data.detail?.message || data.detail || "Server error"
+  );
+  reply.textContent=data.answer;
+ }catch(error){
+  reply.textContent="माफ़ कीजिए, कनेक्शन में समस्या है: "+error.message;
+ }
+ send.disabled=false;
+ send.textContent="Send";
+ input.focus();
+ messages.scrollTop=messages.scrollHeight;
+});
+</script>
+</body>
+</html>
