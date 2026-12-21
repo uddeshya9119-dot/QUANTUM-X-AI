@@ -3,11 +3,21 @@ import os
 import httpx
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 app = FastAPI(
     title="QUANTUM X AI",
-    version="3.0"
+    version="4.0"
+)
+
+# CORS: Allow Android and GitHub Pages frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -18,19 +28,32 @@ GEMINI_URL = (
     "v1beta/models/gemini-3.8-flash:generateContent"
 )
 
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_URL = (
+    "https://api.groq.com/openai/v1/chat/completions"
+)
+
 
 class ChatRequest(BaseModel):
     message: str
+
 
 @app.get("/")
 async def home():
     return {
         "status": "online",
-        "name": "QUANTUM X",
-        "version": "3.0",
+        "name": "QUANTUM X AI",
+        "version": "4.0",
         "brains": ["Gemini", "Groq"]
     }
+
+
+@app.get("/health")
+async def health():
+    return {
+        "status": "healthy",
+        "service": "QUANTUM X AI"
+    }
+
 
 async def ask_gemini(client, message):
     headers = {
@@ -39,14 +62,24 @@ async def ask_gemini(client, message):
     }
 
     payload = {
-        "contents": [{
-            "role": "user",
-            "parts": [{"text": message}]
-        }],
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {"text": message}
+                ]
+            }
+        ],
         "systemInstruction": {
-            "parts": [{
-                "text": "You are QUANTUM X, an advanced helpful AI. Reply in the user's language."
-            }]
+            "parts": [
+                {
+                    "text": (
+                        "You are QUANTUM X, an advanced helpful AI. "
+                        "Reply in the user's language. "
+                        "Give clear and useful answers."
+                    )
+                }
+            ]
         },
         "generationConfig": {
             "maxOutputTokens": 2048
@@ -61,7 +94,7 @@ async def ask_gemini(client, message):
 
     if response.status_code != 200:
         raise Exception(
-            f"Gemini error {response.status_code}"
+            f"Gemini error: {response.status_code}"
         )
 
     data = response.json()
@@ -80,7 +113,11 @@ async def ask_groq(client, message):
         "messages": [
             {
                 "role": "system",
-                "content": "You are QUANTUM X, an advanced helpful AI. Reply in the user's language."
+                "content": (
+                    "You are QUANTUM X, an advanced helpful AI. "
+                    "Reply in the user's language. "
+                    "Give clear and useful answers."
+                )
             },
             {
                 "role": "user",
@@ -98,7 +135,7 @@ async def ask_groq(client, message):
 
     if response.status_code != 200:
         raise Exception(
-            f"Groq error {response.status_code}"
+            f"Groq error: {response.status_code}"
         )
 
     data = response.json()
@@ -109,7 +146,9 @@ async def ask_groq(client, message):
 @app.post("/chat")
 async def chat(data: ChatRequest):
 
-    if not data.message.strip():
+    message = data.message.strip()
+
+    if not message:
         raise HTTPException(
             status_code=400,
             detail="Message cannot be empty"
@@ -122,7 +161,7 @@ async def chat(data: ChatRequest):
         if GEMINI_KEY:
             try:
                 answer = await ask_gemini(
-                    client, data.message
+                    client, message
                 )
 
                 return {
@@ -138,7 +177,7 @@ async def chat(data: ChatRequest):
         if GROQ_KEY:
             try:
                 answer = await ask_groq(
-                    client, data.message
+                    client, message
                 )
 
                 return {
