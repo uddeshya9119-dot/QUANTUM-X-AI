@@ -1,0 +1,9 @@
+
+{
+  "appId": "com.quantumx.ai",
+  "appName": "QUANTUM X AI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
