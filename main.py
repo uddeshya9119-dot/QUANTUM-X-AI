@@ -7,12 +7,15 @@ from pydantic import BaseModel
 
 app = FastAPI(
     title="QUANTUM X AI",
-    description="Advanced Mobile AI Brain",
-    version="1.0.0"
+    version="2.0"
 )
 
-API_URL = "https://openrouter.ai/api/v1/chat/completions"
-API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
+
+GEMINI_URL = (
+    "https://generativelanguage.googleapis.com/"
+    "v1beta/models/gemini-3.8-flash:generateContent"
+)
 
 class ChatRequest(BaseModel):
     message: str
@@ -21,54 +24,78 @@ class ChatRequest(BaseModel):
 async def home():
     return {
         "status": "online",
-        "name": "QUANTUM X AI",
-        "brain": "Ready"
+        "name": "QUANTUM X",
+        "brain": "Ready",
+        "version": "2.0"
     }
 
 @app.post("/chat")
 async def chat(data: ChatRequest):
 
-    if not API_KEY:
+    if not GEMINI_KEY:
         raise HTTPException(
             status_code=500,
-            detail="AI API key not configured"
+            detail="Gemini API key missing"
         )
 
     headers = {
-        "Authorization": f"Bearer {API_KEY}",
+        "x-goog-api-key": GEMINI_KEY,
         "Content-Type": "application/json"
     }
 
     payload = {
-        "model": "deepseek/deepseek-chat",
-        "messages": [
-            {
-                "role": "system",
-                "content": "You are QUANTUM X, an advanced helpful AI assistant. Reply clearly in the user's language."
-            },
-            {
-                "role": "user",
-                "content": data.message
-            }
-        ]
+        "contents": [{
+            "role": "user",
+            "parts": [{
+                "text": data.message
+            }]
+        }],
+        "systemInstruction": {
+            "parts": [{
+                "text": (
+                    "You are QUANTUM X, an advanced "
+                    "AI assistant. Think carefully, "
+                    "solve problems step by step, "
+                    "and reply in the user's language."
+                )
+            }]
+        },
+        "generationConfig": {
+            "temperature": 0.7,
+            "maxOutputTokens": 2048
+        }
     }
 
-    async with httpx.AsyncClient(timeout=90) as client:
-        response = await client.post(
-            API_URL,
-            headers=headers,
-            json=payload
-        )
+    try:
+        async with httpx.AsyncClient(timeout=90) as client:
+            response = await client.post(
+                GEMINI_URL,
+                headers=headers,
+                json=payload
+            )
 
-    if response.status_code != 200:
+        if response.status_code != 200:
+            raise HTTPException(
+                status_code=502,
+                detail=response.text
+            )
+
+        result = response.json()
+
+        answer = result["candidates"][0]["content"]["parts"][0]["text"]
+
+        return {
+            "status": "success",
+            "assistant": "QUANTUM X",
+            "provider": "Gemini",
+            "answer": answer
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
         raise HTTPException(
-            status_code=502,
-            detail=response.text
+            status_code=500,
+            detail=str(error)
         )
-
-    result = response.json()
-
-    return {
-        "status": "success",
-        "answer": result["choices"][0]["message"]["content"]
-    }
