@@ -1,13 +1,12 @@
 
 import os
 import httpx
-import re
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-app = FastAPI(title="UM AI", version="5.0")
+app = FastAPI(title="UM AI", version="6.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,12 +19,23 @@ app.add_middleware(
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 GROQ_KEY = os.getenv("GROQ_API_KEY", "")
 
-GEMINI_URL = (
-    "https://generativelanguage.googleapis.com/"
-    "v1beta/models/gemini-3.8-flash:generateContent"
+GEMINI_MODEL = os.getenv(
+    "GEMINI_MODEL", "gemini-3.8-flash"
 )
 
-IMAGE_MODEL = "gemini-2.5-flash-image"
+IMAGE_MODEL = os.getenv(
+    "IMAGE_MODEL", "gemini-3.1-flash-image"
+)
+
+GEMINI_URL = (
+    "https://generativelanguage.googleapis.com/"
+    f"v1beta/models/{GEMINI_MODEL}:generateContent"
+)
+
+IMAGE_URL = (
+    "https://generativelanguage.googleapis.com/"
+    f"v1beta/models/{IMAGE_MODEL}:generateContent"
+)
 
 GROQ_URL = (
     "https://api.groq.com/openai/v1/chat/completions"
@@ -41,23 +51,31 @@ async def home():
     return {
         "status": "online",
         "name": "UM AI",
-        "version": "5.0",
-        "features": ["Chat", "Image Generation", "Voice Ready"]
+        "version": "6.0",
+        "primary": "Groq",
+        "backup": "Gemini"
     }
 
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy", "service": "UM AI"}
+    return {
+        "status": "healthy",
+        "service": "UM AI"
+    }
 
 
 def is_image_request(message):
     words = [
-        "generate image", "create image", "make image",
-        "draw", "image banao", "photo banao",
-        "tasveer banao", "चित्र बनाओ", "तस्वीर बनाओ",
-        "फोटो बनाओ", "इमेज बनाओ", "image bana",
-        "photo bana", "tasveer bana"
+        "generate image", "create image",
+        "make image", "draw an image",
+        "draw a picture", "create a picture",
+        "image banao", "photo banao",
+        "tasveer banao", "picture banao",
+        "इमेज बनाओ", "तस्वीर बनाओ",
+        "फोटो बनाओ", "चित्र बनाओ",
+        "फोटो तैयार करो", "तस्वीर तैयार करो",
+        "इमेज तैयार करो"
     ]
 
     msg = message.lower()
@@ -66,19 +84,14 @@ def is_image_request(message):
 
 async def generate_image(client, prompt):
     if not GEMINI_KEY:
-        raise Exception("Gemini API key is missing.")
-
-    url = (
-        "https://generativelanguage.googleapis.com/"
-        f"v1beta/models/{IMAGE_MODEL}:generateContent"
-    )
+        raise Exception("Gemini API key missing")
 
     payload = {
         "contents": [{
             "parts": [{
                 "text": (
-                    "Create a beautiful, high-quality image. "
-                    "Follow this description: " + prompt
+                    "Generate a beautiful high-quality image. "
+                    "Follow this user prompt: " + prompt
                 )
             }]
         }],
@@ -88,7 +101,7 @@ async def generate_image(client, prompt):
     }
 
     response = await client.post(
-        url,
+        IMAGE_URL,
         headers={
             "x-goog-api-key": GEMINI_KEY,
             "Content-Type": "application/json"
@@ -98,8 +111,8 @@ async def generate_image(client, prompt):
 
     if response.status_code != 200:
         raise Exception(
-            f"Image service error: {response.status_code} "
-            f"{response.text[:500]}"
+            f"Image API error {response.status_code}: "
+            f"{response.text[:400]}"
         )
 
     data = response.json()
@@ -107,19 +120,69 @@ async def generate_image(client, prompt):
     parts = data["candidates"][0]["content"]["parts"]
 
     for part in parts:
-        inline = part.get("inlineData") or part.get("inline_data")
+        image_data = (
+            part.get("inlineData")
+            or part.get("inline_data")
+        )
 
-        if inline:
+        if image_data:
             return {
                 "status": "success",
                 "type": "image",
                 "assistant": "UM AI",
-                "image_base64": inline["data"],
-                "mime_type": inline.get("mimeType", "image/png"),
+                "image_base64": image_data["data"],
+                "mime_type": image_data.get(
+                    "mimeType", "image/png"
+                ),
                 "answer": "आपकी इमेज तैयार है!"
             }
 
-    raise Exception("Image was not returned by the AI model.")
+    raise Exception("Image not found in AI response")
+
+
+async def ask_groq(client, message):
+    if not GROQ_KEY:
+        raise Exception("Groq API key missing")
+
+    payload = {
+        "model": "openai/gpt-oss-20b",
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are UM AI, a helpful and fast AI assistant. "
+                    "Reply in the user's language. "
+                    "Keep answers clear, useful and direct. "
+                    "Avoid unnecessary long explanations."
+                )
+            },
+            {
+                "role": "user",
+                "content": message
+            }
+        ],
+        "max_completion_tokens": 1024,
+        "temperature": 0.5
+    }
+
+    response = await client.post(
+        GROQ_URL,
+        headers={
+            "Authorization": f"Bearer {GROQ_KEY}",
+            "Content-Type": "application/json"
+        },
+        json=payload
+    )
+
+    if response.status_code != 200:
+        raise Exception(
+            f"Groq error {response.status_code}: "
+            f"{response.text[:300]}"
+        )
+
+    result = response.json()
+
+    return result["choices"][0]["message"]["content"]
 
 
 async def ask_gemini(client, message):
@@ -134,14 +197,14 @@ async def ask_gemini(client, message):
         "systemInstruction": {
             "parts": [{
                 "text": (
-                    "You are UM AI, a smart and helpful AI assistant. "
+                    "You are UM AI. "
                     "Reply in the user's language. "
-                    "Be accurate, clear and concise."
+                    "Be helpful, accurate and concise."
                 )
             }]
         },
         "generationConfig": {
-            "maxOutputTokens": 2048
+            "maxOutputTokens": 1024
         }
     }
 
@@ -155,45 +218,14 @@ async def ask_gemini(client, message):
     )
 
     if response.status_code != 200:
-        raise Exception(f"Gemini error: {response.status_code}")
+        raise Exception(
+            f"Gemini error {response.status_code}: "
+            f"{response.text[:300]}"
+        )
 
-    data = response.json()
+    result = response.json()
 
-    return data["candidates"][0]["content"]["parts"][0]["text"]
-
-
-async def ask_groq(client, message):
-    if not GROQ_KEY:
-        raise Exception("Groq API key missing")
-
-    payload = {
-        "model": "openai/gpt-oss-20b",
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are UM AI. Reply in the user's language. "
-                    "Give helpful and clear answers."
-                )
-            },
-            {"role": "user", "content": message}
-        ],
-        "max_completion_tokens": 2048
-    }
-
-    response = await client.post(
-        GROQ_URL,
-        headers={
-            "Authorization": f"Bearer {GROQ_KEY}",
-            "Content-Type": "application/json"
-        },
-        json=payload
-    )
-
-    if response.status_code != 200:
-        raise Exception(f"Groq error: {response.status_code}")
-
-    return response.json()["choices"][0]["message"]["content"]
+    return result["candidates"][0]["content"]["parts"][0]["text"]
 
 
 @app.post("/chat")
@@ -206,11 +238,18 @@ async def chat(data: ChatRequest):
             detail="Message cannot be empty"
         )
 
-    async with httpx.AsyncClient(timeout=120) as client:
+    timeout = httpx.Timeout(60.0, connect=10.0)
 
+    async with httpx.AsyncClient(
+        timeout=timeout
+    ) as client:
+
+        # IMAGE GENERATION
         if is_image_request(message):
             try:
-                return await generate_image(client, message)
+                return await generate_image(
+                    client, message
+                )
             except Exception as error:
                 raise HTTPException(
                     status_code=503,
@@ -219,22 +258,13 @@ async def chat(data: ChatRequest):
 
         errors = []
 
-        if GEMINI_KEY:
-            try:
-                answer = await ask_gemini(client, message)
-                return {
-                    "status": "success",
-                    "type": "text",
-                    "assistant": "UM AI",
-                    "provider": "Gemini",
-                    "answer": answer
-                }
-            except Exception as error:
-                errors.append(str(error))
-
+        # PRIMARY AI: GROQ
         if GROQ_KEY:
             try:
-                answer = await ask_groq(client, message)
+                answer = await ask_groq(
+                    client, message
+                )
+
                 return {
                     "status": "success",
                     "type": "text",
@@ -242,13 +272,32 @@ async def chat(data: ChatRequest):
                     "provider": "Groq",
                     "answer": answer
                 }
+
+            except Exception as error:
+                errors.append(str(error))
+
+        # BACKUP AI: GEMINI
+        if GEMINI_KEY:
+            try:
+                answer = await ask_gemini(
+                    client, message
+                )
+
+                return {
+                    "status": "success",
+                    "type": "text",
+                    "assistant": "UM AI",
+                    "provider": "Gemini",
+                    "answer": answer
+                }
+
             except Exception as error:
                 errors.append(str(error))
 
     raise HTTPException(
         status_code=503,
         detail={
-            "message": "All AI providers are unavailable",
+            "message": "All AI providers unavailable",
             "errors": errors
         }
     )
