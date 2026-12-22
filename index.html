@@ -4,85 +4,186 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QUANTUM X AI</title>
+<meta name="theme-color" content="#080b20">
+<title>UM AI - Your Personal AI</title>
+
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#080d1b;color:white;
- font-family:Arial,sans-serif;
- display:flex;flex-direction:column;height:100dvh
+ margin:0;height:100dvh;overflow:hidden;
+ background:radial-gradient(circle at top,#17265a,#080b20 60%);
+ color:#fff;font-family:Arial,sans-serif;
+ display:flex;flex-direction:column
 }
 header{
- padding:18px;background:#111a30;
- border-bottom:1px solid #263657;
- display:flex;align-items:center;gap:12px
+ display:flex;align-items:center;gap:12px;
+ padding:14px 16px;
+ background:rgba(14,22,53,.88);
+ border-bottom:1px solid #344a85;
+ box-shadow:0 5px 25px #0005
 }
 .logo{
- width:42px;height:42px;border-radius:14px;
- background:linear-gradient(135deg,#00d4ff,#7548ff);
- display:grid;place-items:center;font-weight:bold;font-size:20px
+ width:48px;height:48px;border-radius:16px;
+ display:grid;place-items:center;
+ background:linear-gradient(135deg,#00d9ff,#7544ff);
+ font-size:21px;font-weight:bold;
+ box-shadow:0 0 20px #387bff88
 }
-header h2{margin:0;font-size:19px}
-header small{color:#31e7a1}
+header h2{margin:0;font-size:21px}
+header small{color:#50e7d0}
 #messages{
- flex:1;overflow-y:auto;padding:18px;
- display:flex;flex-direction:column;gap:14px
+ flex:1;overflow-y:auto;padding:18px 14px;
+ display:flex;flex-direction:column;gap:15px;
+ scroll-behavior:smooth
 }
+.welcome{
+ margin:auto;text-align:center;
+ color:#bdc9f1;max-width:330px
+}
+.robot{
+ font-size:65px;
+ filter:drop-shadow(0 0 18px #27cfff)
+}
+.welcome h1{
+ font-size:35px;margin:8px 0;
+ background:linear-gradient(90deg,#00eaff,#a78bfa,#ffd66b);
+ background-clip:text;color:transparent
+}
+.welcome p{line-height:1.6}
 .msg{
- padding:13px 15px;border-radius:16px;
- max-width:88%;line-height:1.55;white-space:pre-wrap
+ max-width:90%;padding:14px 16px;
+ border-radius:17px;line-height:1.6;
+ white-space:pre-wrap;overflow-wrap:anywhere
 }
-.user{background:#354b91;align-self:flex-end}
-.ai{background:#17243b;align-self:flex-start}
-.welcome{text-align:center;margin:auto;color:#b8c7e8}
-.welcome h1{color:#68d9ff}
-footer{padding:12px;background:#111a30}
-form{display:flex;gap:8px}
+.user{
+ align-self:flex-end;
+ background:linear-gradient(135deg,#4059bc,#6844a9);
+ border-bottom-right-radius:4px
+}
+.ai{
+ align-self:flex-start;
+ background:rgba(28,42,78,.95);
+ border:1px solid #344b83;
+ border-bottom-left-radius:4px
+}
+.msg img{
+ width:100%;max-width:320px;
+ border-radius:12px;margin-top:8px
+}
+.speaker{
+ display:block;margin-top:10px;
+ background:#263a70;padding:8px 12px;
+ border-radius:10px;color:#fff
+}
+footer{
+ padding:12px;
+ background:rgba(13,20,47,.96);
+ border-top:1px solid #344a85
+}
+.tools{
+ display:flex;gap:8px;align-items:center;
+ margin-bottom:9px
+}
+.tool{
+ border:1px solid #435b9c;
+ background:#1a2852;color:#d9e8ff;
+ border-radius:20px;padding:8px 12px;
+ font-size:12px
+}
+.tool.active{background:#4b329b}
+form{display:flex;gap:8px;align-items:center}
 input{
- flex:1;min-width:0;padding:14px;
- border-radius:14px;border:1px solid #344568;
- background:#080d1b;color:white;font-size:16px
+ flex:1;min-width:0;
+ padding:15px;border-radius:15px;
+ border:1px solid #455a96;
+ background:#101a38;color:#fff;
+ font-size:15px;outline:none
 }
+input:focus{border-color:#27dfff}
 button{
- border:0;border-radius:13px;padding:0 19px;
- background:#6655ff;color:white;font-size:16px
+ border:0;cursor:pointer;color:#fff;
+ font-weight:bold
+}
+#mic{
+ width:49px;height:49px;border-radius:15px;
+ background:linear-gradient(135deg,#7b42d8,#285ee9);
+ font-size:21px
+}
+#mic.listening{
+ background:#e43e70;
+ animation:pulse 1s infinite
+}
+#send{
+ height:49px;padding:0 17px;
+ border-radius:15px;
+ background:linear-gradient(135deg,#00bce9,#6746ed);
+ box-shadow:0 0 15px #3c68ee66;
+ font-size:15px
 }
 button:disabled{opacity:.5}
+@keyframes pulse{
+ 50%{box-shadow:0 0 0 9px #e43e7033}
+}
+.status{
+ font-size:11px;color:#a8b9e8;
+ text-align:center;margin-top:8px
+}
 </style>
 </head>
+
 <body>
+
 <header>
- <div class="logo">QX</div>
+ <div class="logo">UM</div>
  <div>
-  <h2>QUANTUM X AI</h2>
-  <small>● Online AI Assistant</small>
+  <h2>UM AI</h2>
+  <small>● Your Personal AI Assistant</small>
  </div>
 </header>
 
 <div id="messages">
  <div class="welcome">
-  <h1>QUANTUM X</h1>
-  <p>नमस्ते! मैं आपका AI Assistant हूँ।<br>मुझसे कुछ भी पूछिए।</p>
+  <div class="robot">🤖</div>
+  <h1>UM AI</h1>
+  <p>नमस्ते! मैं आपका स्मार्ट AI Assistant हूँ।<br>
+  मुझसे सवाल पूछिए या कोई तस्वीर बनवाइए।</p>
+  <p>✨ Chat · Image · Voice</p>
  </div>
 </div>
 
 <footer>
+ <div class="tools">
+  <button class="tool" id="voiceToggle">🔊 Voice ON</button>
+  <button class="tool" id="clear">🗑️ Clear Chat</button>
+ </div>
+
  <form id="chatForm">
-  <input id="message" placeholder="अपना सवाल लिखें..." autocomplete="off" required>
-  <button id="send">Send</button>
+  <button type="button" id="mic" title="बोलकर पूछें">🎙️</button>
+  <input id="message" placeholder="UM AI से कुछ पूछें..." autocomplete="off" required>
+  <button id="send" type="submit">Send ➤</button>
  </form>
+ <div class="status" id="status">UM AI तैयार है</div>
 </footer>
 
 <script>
 const API="https://quantum-x-ai.onrender.com/chat";
+
 const messages=document.getElementById("messages");
 const form=document.getElementById("chatForm");
 const input=document.getElementById("message");
 const send=document.getElementById("send");
+const mic=document.getElementById("mic");
+const statusText=document.getElementById("status");
+const voiceToggle=document.getElementById("voiceToggle");
 
-function addMessage(text,type){
+let voiceOn=true;
+let recognition=null;
+let busy=false;
+
+function addText(text,type){
  const welcome=messages.querySelector(".welcome");
- if(welcome) welcome.remove();
+ if(welcome)welcome.remove();
+
  const div=document.createElement("div");
  div.className="msg "+type;
  div.textContent=text;
@@ -91,15 +192,71 @@ function addMessage(text,type){
  return div;
 }
 
+function speak(text){
+ if(!voiceOn || !("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=/[\u0900-\u097F]/.test(text)?"hi-IN":"en-US";
+ utterance.rate=1.05;
+ speechSynthesis.speak(utterance);
+}
+
+voiceToggle.onclick=()=>{
+ voiceOn=!voiceOn;
+ voiceToggle.textContent=voiceOn?"🔊 Voice ON":"🔇 Voice OFF";
+ voiceToggle.classList.toggle("active",voiceOn);
+ if(!voiceOn && "speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+};
+
+document.getElementById("clear").onclick=()=>{
+ messages.innerHTML=`
+ <div class="welcome">
+ <div class="robot">🤖</div>
+ <h1>UM AI</h1>
+ <p>नमस्ते! मुझसे कुछ भी पूछिए।<br>
+ Chat · Image · Voice</p>
+ </div>`;
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+};
+
+function showImage(data){
+ const welcome=messages.querySelector(".welcome");
+ if(welcome)welcome.remove();
+
+ const div=document.createElement("div");
+ div.className="msg ai";
+
+ const caption=document.createElement("div");
+ caption.textContent=data.answer || "आपकी इमेज तैयार है!";
+ div.appendChild(caption);
+
+ const img=document.createElement("img");
+ img.src="data:"+(data.mime_type || "image/png")+
+ ";base64,"+data.image_base64;
+ img.alt="UM AI generated image";
+ div.appendChild(img);
+
+ messages.appendChild(div);
+ messages.scrollTop=messages.scrollHeight;
+}
+
 form.addEventListener("submit",async(e)=>{
  e.preventDefault();
+
  const question=input.value.trim();
- if(!question)return;
- addMessage(question,"user");
+ if(!question || busy)return;
+
+ busy=true;
+ addText(question,"user");
  input.value="";
  send.disabled=true;
- send.textContent="...";
- const reply=addMessage("QUANTUM X सोच रहा है...","ai");
+ send.textContent="Wait...";
+ statusText.textContent="UM AI सोच रहा है...";
+
+ const reply=addText("✨ UM AI जवाब तैयार कर रहा है...","ai");
 
  try{
   const response=await fetch(API,{
@@ -107,19 +264,90 @@ form.addEventListener("submit",async(e)=>{
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({message:question})
   });
+
   const data=await response.json();
-  if(!response.ok) throw new Error(
-   data.detail?.message || data.detail || "Server error"
-  );
-  reply.textContent=data.answer;
+
+  if(!response.ok){
+   const detail=data.detail;
+   throw new Error(
+    typeof detail==="string" ? detail :
+    detail?.message || "AI service unavailable"
+   );
+  }
+
+  reply.remove();
+
+  if(data.type==="image" && data.image_base64){
+   showImage(data);
+  }else{
+   const answer=data.answer || "कोई जवाब नहीं मिला।";
+   const div=addText(answer,"ai");
+
+   const button=document.createElement("button");
+   button.className="speaker";
+   button.textContent="🔊 जवाब सुनें";
+   button.onclick=()=>speak(answer);
+   div.appendChild(button);
+
+   if(voiceOn)speak(answer);
+  }
+
+  statusText.textContent="● UM AI Online";
+
  }catch(error){
-  reply.textContent="माफ़ कीजिए, कनेक्शन में समस्या है: "+error.message;
+  reply.textContent="समस्या: "+error.message;
+  statusText.textContent="Connection problem";
  }
+
+ busy=false;
  send.disabled=false;
- send.textContent="Send";
+ send.textContent="Send ➤";
  input.focus();
  messages.scrollTop=messages.scrollHeight;
 });
+
+// Voice input
+const SpeechRecognition=
+ window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang="hi-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  mic.classList.add("listening");
+  statusText.textContent="🎙️ सुन रहा हूँ...";
+ };
+
+ recognition.onresult=(event)=>{
+  input.value=event.results[0][0].transcript;
+  statusText.textContent="आपका सवाल तैयार है। Send दबाएँ।";
+ };
+
+ recognition.onerror=()=>{
+  statusText.textContent="माइक में समस्या। अनुमति जाँचें।";
+ };
+
+ recognition.onend=()=>{
+  mic.classList.remove("listening");
+ };
+
+ mic.onclick=()=>{
+  try{
+   recognition.start();
+  }catch(e){
+   statusText.textContent="माइक पहले से चालू है।";
+  }
+ };
+}else{
+ mic.onclick=()=>{
+  statusText.textContent=
+  "इस ब्राउज़र में Voice Input उपलब्ध नहीं है। Chrome में खोलें।";
+ };
+}
+
 </script>
 </body>
 </html>
