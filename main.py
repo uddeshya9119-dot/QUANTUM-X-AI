@@ -1,12 +1,12 @@
-
 import os
+import base64
 import httpx
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-app = FastAPI(title="UM AI", version="6.0")
+app = FastAPI(title="UM AI", version="7.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -19,12 +19,11 @@ app.add_middleware(
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
 GROQ_KEY = os.getenv("GROQ_API_KEY", "")
 
+CF_ACCOUNT = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
+CF_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "")
+
 GEMINI_MODEL = os.getenv(
     "GEMINI_MODEL", "gemini-3.8-flash"
-)
-
-IMAGE_MODEL = os.getenv(
-    "IMAGE_MODEL", "gemini-nano-banana-2.1"
 )
 
 GEMINI_URL = (
@@ -32,13 +31,12 @@ GEMINI_URL = (
     f"v1beta/models/{GEMINI_MODEL}:generateContent"
 )
 
-IMAGE_URL = (
-    "https://generativelanguage.googleapis.com/"
-    f"v1beta/models/{IMAGE_MODEL}:generateContent"
-)
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-GROQ_URL = (
-    "https://api.groq.com/openai/v1/chat/completions"
+CF_IMAGE_URL = (
+    "https://api.cloudflare.com/client/v4/accounts/"
+    f"{CF_ACCOUNT}/ai/run/"
+    "@cf/black-forest-labs/flux-1-schnell"
 )
 
 
@@ -51,31 +49,26 @@ async def home():
     return {
         "status": "online",
         "name": "UM AI",
-        "version": "6.0",
+        "version": "7.0",
         "primary": "Groq",
-        "backup": "Gemini"
+        "image_generator": "Cloudflare FLUX"
     }
 
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "healthy",
-        "service": "UM AI"
-    }
+    return {"status": "healthy", "service": "UM AI"}
 
 
 def is_image_request(message):
     words = [
-        "generate image", "create image",
-        "make image", "draw an image",
-        "draw a picture", "create a picture",
-        "image banao", "photo banao",
-        "tasveer banao", "picture banao",
-        "इमेज बनाओ", "तस्वीर बनाओ",
+        "generate image", "create image", "make image",
+        "draw an image", "draw a picture",
+        "image banao", "photo banao", "tasveer banao",
+        "picture banao", "इमेज बनाओ", "तस्वीर बनाओ",
         "फोटो बनाओ", "चित्र बनाओ",
         "फोटो तैयार करो", "तस्वीर तैयार करो",
-        "इमेज तैयार करो"
+        "इमेज तैयार करो", "एक फोटो बनाओ"
     ]
 
     msg = message.lower()
@@ -83,61 +76,59 @@ def is_image_request(message):
 
 
 async def generate_image(client, prompt):
-    if not GEMINI_KEY:
-        raise Exception("Gemini API key missing")
-
-    payload = {
-        "contents": [{
-            "parts": [{
-                "text": (
-                    "Generate a beautiful high-quality image. "
-                    "Follow this user prompt: " + prompt
-                )
-            }]
-        }],
-        "generationConfig": {
-            "responseModalities": ["TEXT", "IMAGE"]
-        }
-    }
+    if not CF_ACCOUNT or not CF_TOKEN:
+        raise Exception("Cloudflare credentials missing in Render")
 
     response = await client.post(
-        IMAGE_URL,
+        CF_IMAGE_URL,
         headers={
-            "x-goog-api-key": GEMINI_KEY,
+            "Authorization": f"Bearer {CF_TOKEN}",
             "Content-Type": "application/json"
         },
-        json=payload
+        json={
+            "prompt": prompt[:2048],
+            "steps": 4
+        }
     )
 
     if response.status_code != 200:
         raise Exception(
-            f"Image API error {response.status_code}: "
-            f"{response.text[:400]}"
+            f"Cloudflare Image Error {response.status_code}: "
+            f"{response.text[:500]}"
         )
 
-    data = response.json()
+    content_type = response.headers.get("content-type", "")
 
-    parts = data["candidates"][0]["content"]["parts"]
+    if "image/" in content_type:
+        image_data = base64.b64encode(
+            response.content
+        ).decode("utf-8")
+        mime_type = content_type.split(";")[0]
 
-    for part in parts:
-        image_data = (
-            part.get("inlineData")
-            or part.get("inline_data")
-        )
+    else:
+        data = response.json()
 
-        if image_data:
-            return {
-                "status": "success",
-                "type": "image",
-                "assistant": "UM AI",
-                "image_base64": image_data["data"],
-                "mime_type": image_data.get(
-                    "mimeType", "image/png"
-                ),
-                "answer": "आपकी इमेज तैयार है!"
-            }
+        if not data.get("success", True):
+            raise Exception(str(data.get("errors", data)))
 
-    raise Exception("Image not found in AI response")
+        result = data.get("result", {})
+        image_data = result.get("image")
+
+        if not image_data:
+            raise Exception(
+                "Cloudflare response did not contain an image"
+            )
+
+        mime_type = "image/jpeg"
+
+    return {
+        "status": "success",
+        "type": "image",
+        "assistant": "UM AI",
+        "image_base64": image_data,
+        "mime_type": mime_type,
+        "answer": "आपकी इमेज तैयार है!"
+    }
 
 
 async def ask_groq(client, message):
@@ -152,14 +143,10 @@ async def ask_groq(client, message):
                 "content": (
                     "You are UM AI, a helpful and fast AI assistant. "
                     "Reply in the user's language. "
-                    "Keep answers clear, useful and direct. "
-                    "Avoid unnecessary long explanations."
+                    "Keep answers clear and useful."
                 )
             },
-            {
-                "role": "user",
-                "content": message
-            }
+            {"role": "user", "content": message}
         ],
         "max_completion_tokens": 1024,
         "temperature": 0.5
@@ -180,9 +167,7 @@ async def ask_groq(client, message):
             f"{response.text[:300]}"
         )
 
-    result = response.json()
-
-    return result["choices"][0]["message"]["content"]
+    return response.json()["choices"][0]["message"]["content"]
 
 
 async def ask_gemini(client, message):
@@ -197,8 +182,7 @@ async def ask_gemini(client, message):
         "systemInstruction": {
             "parts": [{
                 "text": (
-                    "You are UM AI. "
-                    "Reply in the user's language. "
+                    "You are UM AI. Reply in the user's language. "
                     "Be helpful, accurate and concise."
                 )
             }]
@@ -223,9 +207,7 @@ async def ask_gemini(client, message):
             f"{response.text[:300]}"
         )
 
-    result = response.json()
-
-    return result["candidates"][0]["content"]["parts"][0]["text"]
+    return response.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 
 @app.post("/chat")
@@ -238,18 +220,13 @@ async def chat(data: ChatRequest):
             detail="Message cannot be empty"
         )
 
-    timeout = httpx.Timeout(60.0, connect=10.0)
+    timeout = httpx.Timeout(120.0, connect=15.0)
 
-    async with httpx.AsyncClient(
-        timeout=timeout
-    ) as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
 
-        # IMAGE GENERATION
         if is_image_request(message):
             try:
-                return await generate_image(
-                    client, message
-                )
+                return await generate_image(client, message)
             except Exception as error:
                 raise HTTPException(
                     status_code=503,
@@ -258,13 +235,9 @@ async def chat(data: ChatRequest):
 
         errors = []
 
-        # PRIMARY AI: GROQ
         if GROQ_KEY:
             try:
-                answer = await ask_groq(
-                    client, message
-                )
-
+                answer = await ask_groq(client, message)
                 return {
                     "status": "success",
                     "type": "text",
@@ -272,17 +245,12 @@ async def chat(data: ChatRequest):
                     "provider": "Groq",
                     "answer": answer
                 }
-
             except Exception as error:
                 errors.append(str(error))
 
-        # BACKUP AI: GEMINI
         if GEMINI_KEY:
             try:
-                answer = await ask_gemini(
-                    client, message
-                )
-
+                answer = await ask_gemini(client, message)
                 return {
                     "status": "success",
                     "type": "text",
@@ -290,7 +258,6 @@ async def chat(data: ChatRequest):
                     "provider": "Gemini",
                     "answer": answer
                 }
-
             except Exception as error:
                 errors.append(str(error))
 
