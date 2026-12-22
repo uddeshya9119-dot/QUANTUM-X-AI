@@ -1,5 +1,5 @@
 
-name: Build QUANTUM X Android APK
+name: Build UM AI Android APK
 
 on:
   workflow_dispatch:
@@ -31,11 +31,15 @@ jobs:
 
       - name: Prepare App
         run: |
-          mkdir -p www
+          mkdir -p www assets
           cp index.html www/index.html
+          cp um-ai-icon.png assets/icon.png
 
       - name: Add Android Platform
         run: npx cap add android
+
+      - name: Generate App Icon
+        run: npx --yes @capacitor/assets generate --android
 
       - name: Sync Android
         run: npx cap sync android
@@ -46,8 +50,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload UM AI APK
         uses: actions/upload-artifact@v4
         with:
-          name: QUANTUM-X-AI-APK
+          name: UM-AI-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
