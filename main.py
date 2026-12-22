@@ -24,7 +24,7 @@ GEMINI_MODEL = os.getenv(
 )
 
 IMAGE_MODEL = os.getenv(
-    "IMAGE_MODEL", "gemini-3.1-flash-image"
+    "IMAGE_MODEL", "gemini-nano-banana-2.1"
 )
 
 GEMINI_URL = (
