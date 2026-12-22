@@ -40,10 +40,7 @@ header small{color:#50e7d0}
  margin:auto;text-align:center;
  color:#bdc9f1;max-width:330px
 }
-.robot{
- font-size:65px;
- filter:drop-shadow(0 0 18px #27cfff)
-}
+.robot{font-size:65px;filter:drop-shadow(0 0 18px #27cfff)}
 .welcome h1{
  font-size:35px;margin:8px 0;
  background:linear-gradient(90deg,#00eaff,#a78bfa,#ffd66b);
@@ -68,7 +65,8 @@ header small{color:#50e7d0}
 }
 .msg img{
  width:100%;max-width:320px;
- border-radius:12px;margin-top:8px
+ border-radius:12px;margin-top:8px;
+ cursor:pointer
 }
 .speaker{
  display:block;margin-top:10px;
@@ -80,54 +78,55 @@ footer{
  background:rgba(13,20,47,.96);
  border-top:1px solid #344a85
 }
-.tools{
- display:flex;gap:8px;align-items:center;
- margin-bottom:9px
-}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:9px}
 .tool{
  border:1px solid #435b9c;
  background:#1a2852;color:#d9e8ff;
- border-radius:20px;padding:8px 12px;
- font-size:12px
+ border-radius:20px;padding:8px 12px;font-size:12px
 }
 .tool.active{background:#4b329b}
 form{display:flex;gap:8px;align-items:center}
 input{
- flex:1;min-width:0;
- padding:15px;border-radius:15px;
- border:1px solid #455a96;
- background:#101a38;color:#fff;
- font-size:15px;outline:none
+ flex:1;min-width:0;padding:15px;
+ border-radius:15px;border:1px solid #455a96;
+ background:#101a38;color:#fff;font-size:15px;outline:none
 }
 input:focus{border-color:#27dfff}
-button{
- border:0;cursor:pointer;color:#fff;
- font-weight:bold
-}
+button{border:0;cursor:pointer;color:#fff;font-weight:bold}
 #mic{
  width:49px;height:49px;border-radius:15px;
  background:linear-gradient(135deg,#7b42d8,#285ee9);
  font-size:21px
 }
-#mic.listening{
- background:#e43e70;
- animation:pulse 1s infinite
-}
+#mic.listening{background:#e43e70;animation:pulse 1s infinite}
 #send{
- height:49px;padding:0 17px;
- border-radius:15px;
+ height:49px;padding:0 17px;border-radius:15px;
  background:linear-gradient(135deg,#00bce9,#6746ed);
- box-shadow:0 0 15px #3c68ee66;
- font-size:15px
+ box-shadow:0 0 15px #3c68ee66;font-size:15px
 }
 button:disabled{opacity:.5}
-@keyframes pulse{
- 50%{box-shadow:0 0 0 9px #e43e7033}
+@keyframes pulse{50%{box-shadow:0 0 0 9px #e43e7033}}
+.status{font-size:11px;color:#a8b9e8;text-align:center;margin-top:8px}
+
+/* Image preview */
+#imagePreview{
+ display:none;position:fixed;inset:0;
+ z-index:9999;background:rgba(0,0,0,.94);
+ align-items:center;justify-content:center;
+ flex-direction:column;padding:18px;gap:16px
 }
-.status{
- font-size:11px;color:#a8b9e8;
- text-align:center;margin-top:8px
+#previewImage{
+ max-width:100%;max-height:72vh;
+ object-fit:contain;border-radius:14px
 }
+.previewButtons{display:flex;gap:12px}
+.previewButtons button{
+ padding:13px 20px;border-radius:12px;font-size:15px
+}
+#downloadImage{
+ background:linear-gradient(135deg,#00bce9,#6746ed)
+}
+#closePreview{background:#34415f}
 </style>
 </head>
 
@@ -158,12 +157,21 @@ button:disabled{opacity:.5}
  </div>
 
  <form id="chatForm">
-  <button type="button" id="mic" title="बोलकर पूछें">🎙️</button>
+  <button type="button" id="mic">🎙️</button>
   <input id="message" placeholder="UM AI से कुछ पूछें..." autocomplete="off" required>
   <button id="send" type="submit">Send ➤</button>
  </form>
  <div class="status" id="status">UM AI तैयार है</div>
 </footer>
+
+<!-- Image preview popup -->
+<div id="imagePreview">
+ <img id="previewImage" alt="Image Preview">
+ <div class="previewButtons">
+  <button id="downloadImage">⬇ Download Image</button>
+  <button id="closePreview">✕ Close</button>
+ </div>
+</div>
 
 <script>
 const API="https://quantum-x-ai.onrender.com/chat";
@@ -176,6 +184,13 @@ const mic=document.getElementById("mic");
 const statusText=document.getElementById("status");
 const voiceToggle=document.getElementById("voiceToggle");
 
+const imagePreview=document.getElementById("imagePreview");
+const previewImage=document.getElementById("previewImage");
+const downloadImage=document.getElementById("downloadImage");
+const closePreview=document.getElementById("closePreview");
+
+let currentImage="";
+let currentMime="image/png";
 let voiceOn=true;
 let recognition=null;
 let busy=false;
@@ -195,7 +210,6 @@ function addText(text,type){
 function speak(text){
  if(!voiceOn || !("speechSynthesis" in window))return;
  speechSynthesis.cancel();
-
  const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang=/[\u0900-\u097F]/.test(text)?"hi-IN":"en-US";
  utterance.rate=1.05;
@@ -222,6 +236,52 @@ document.getElementById("clear").onclick=()=>{
  if("speechSynthesis" in window)speechSynthesis.cancel();
 };
 
+/* Open image preview */
+function openImage(data){
+ currentMime=data.mime_type || "image/png";
+ currentImage="data:"+currentMime+";base64,"+data.image_base64;
+ previewImage.src=currentImage;
+ imagePreview.style.display="flex";
+}
+
+/* Close preview */
+closePreview.onclick=()=>{
+ imagePreview.style.display="none";
+};
+
+/* Download image */
+downloadImage.onclick=async()=>{
+ if(!currentImage)return;
+
+ try{
+  const response=await fetch(currentImage);
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+
+  const extension=currentMime.includes("jpeg")?"jpg":
+                  currentMime.includes("webp")?"webp":"png";
+
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="UM-AI-Image."+extension;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  statusText.textContent="Image download शुरू हो गया!";
+ }catch(error){
+  statusText.textContent="Download नहीं हुआ। दोबारा कोशिश करें।";
+ }
+};
+
+imagePreview.addEventListener("click",(e)=>{
+ if(e.target===imagePreview){
+  imagePreview.style.display="none";
+ }
+});
+
+/* Show generated image */
 function showImage(data){
  const welcome=messages.querySelector(".welcome");
  if(welcome)welcome.remove();
@@ -237,12 +297,15 @@ function showImage(data){
  img.src="data:"+(data.mime_type || "image/png")+
  ";base64,"+data.image_base64;
  img.alt="UM AI generated image";
- div.appendChild(img);
 
+ img.onclick=()=>openImage(data);
+
+ div.appendChild(img);
  messages.appendChild(div);
  messages.scrollTop=messages.scrollHeight;
 }
 
+/* Chat */
 form.addEventListener("submit",async(e)=>{
  e.preventDefault();
 
@@ -306,7 +369,7 @@ form.addEventListener("submit",async(e)=>{
  messages.scrollTop=messages.scrollHeight;
 });
 
-// Voice input
+/* Voice input */
 const SpeechRecognition=
  window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -347,7 +410,7 @@ if(SpeechRecognition){
   "इस ब्राउज़र में Voice Input उपलब्ध नहीं है। Chrome में खोलें।";
  };
 }
-
 </script>
+
 </body>
 </html>
