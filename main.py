@@ -23,7 +23,7 @@ CF_ACCOUNT = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
 CF_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "")
 
 GEMINI_MODEL = os.getenv(
-    "GEMINI_MODEL", "gemini-3.8-flash"
+    "GEMINI_MODEL", "gemini-2.5-flash"
 )
 
 GEMINI_URL = (
@@ -297,6 +297,15 @@ async def team(data: TeamRequest):
     if not goal or len(goal) > 6000:
         raise HTTPException(status_code=400, detail="Enter a goal under 6000 characters")
     providers = [("Groq", GROQ_KEY, ask_groq), ("Gemini", GEMINI_KEY, ask_gemini)]
+    for name, key_env, url, model_env in EXTRA_PROVIDERS:
+        key, model = os.getenv(key_env, ""), os.getenv(model_env, "")
+        if key and model:
+            async def compatible(client, message, key=key, model=model, url=url):
+                response = await client.post(url, headers={"Authorization": "Bearer " + key},
+                    json={"model": model, "messages": [{"role": "user", "content": message}], "max_tokens": 1024})
+                response.raise_for_status()
+                return response.json()["choices"][0]["message"]["content"]
+            providers.append((name, key, compatible))
     async with httpx.AsyncClient(timeout=90) as client:
         async def run_role(role, context):
             prompt = ("You are the " + role + " for UM AI. Reply in the user's language. "
