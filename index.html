@@ -150,6 +150,12 @@ button:disabled{opacity:.5}
  text-align:center;margin-top:8px
 }
 
+/* Assistant panel */
+#assistantPanel{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(110deg,#121b38,#20143d);border-bottom:1px solid #38487b}
+#assistantPanel img{width:62px;height:62px;object-fit:cover;border-radius:50%;border:2px solid #5ce4ff;box-shadow:0 0 18px #487bff}
+#assistantPanel small{color:#a9c5ff}
+#assistantPanel.speaking img{animation:glow 1s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 25px #a078ff;transform:scale(1.04)}}
 /* Image Preview */
 
 #imagePreview{
@@ -200,6 +206,10 @@ button:disabled{opacity:.5}
  </div>
 </header>
 
+<section id="assistantPanel">
+ <img src="avatar.svg" alt="UM AI female android illustration">
+ <div><strong>UM AI · Assistant</strong><br><small id="assistantState">Ready to chat</small></div>
+</section>
 <div id="messages">
  <div class="welcome">
   <div class="robot">🤖</div>
@@ -301,6 +311,10 @@ function speak(text){
  utterance.lang=/[\u0900-\u097F]/.test(text)?"hi-IN":"en-US";
  utterance.rate=1.05;
 
+ const panel=document.getElementById("assistantPanel");
+ utterance.onstart=()=>{panel.classList.add("speaking");document.getElementById("assistantState").textContent="Speaking";};
+ const finish=()=>{panel.classList.remove("speaking");document.getElementById("assistantState").textContent="Ready to chat";};
+ utterance.onend=finish; utterance.onerror=finish;
  speechSynthesis.speak(utterance);
 }
 
