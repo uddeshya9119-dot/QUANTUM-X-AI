@@ -608,6 +608,7 @@ form.addEventListener("submit",async(e)=>{
  }
 
  busy=false;
+ if(handsFree) scheduleHandsFreeRestart();
 
  send.disabled=false;
  send.textContent="Send ➤";
