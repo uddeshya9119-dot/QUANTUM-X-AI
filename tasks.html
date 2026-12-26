@@ -25,4 +25,6 @@ $('retry').onclick=()=>{if(task){task.status='Failed — review and retry';persi
 $('reset').onclick=()=>{task=null;persist()};
 $('remember').onclick=()=>{try{localStorage.setItem('um_memory',$('memory').value);$('notice').textContent='Saved in this browser'}catch(e){$('notice').textContent='Storage unavailable'}};
 $('forget').onclick=()=>{localStorage.removeItem('um_memory');$('memory').value='';$('notice').textContent='Memory deleted'};render();
+$('retry').textContent='Retry current step';$('retry').onclick=()=>{$('advance').click()};
+$('export').onclick=()=>{const content=task?task.goal+'\n'+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'[x] ':'[ ] ')+s).join('\n')+'\nResults:\n'+(task.results||[]).join('\n\n'):$('goal').value;if(!content)return;const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='UM-AI-task.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 </script></html>
