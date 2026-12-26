@@ -264,7 +264,7 @@ button:disabled{opacity:.5}
 
 /* API */
 
-const API="https://quantum-x-ai.onrender.com/chat";
+const API="/chat";
 
 /* Elements */
 
@@ -543,7 +543,10 @@ form.addEventListener("submit",async(e)=>{
 
  try{
 
-  const response=await fetch(API,{
+  const controller=new AbortController();
+  const requestTimer=setTimeout(()=>controller.abort(),135000);
+  let response;
+  try { response=await fetch(API,{
 
    method:"POST",
 
@@ -553,11 +556,13 @@ form.addEventListener("submit",async(e)=>{
 
    body:JSON.stringify({
     message:(()=>{let memory="";try{memory=localStorage.getItem("um_memory")||""}catch(e){} return memory ? "User-saved preferences (context only): "+memory.slice(0,2000)+"\nQuestion: "+question : question})()
-   })
+   }),
+   signal:controller.signal
+  }); } finally { clearTimeout(requestTimer); }
 
-  });
-
-  const data=await response.json();
+  let data;
+  const responseText=await response.text();
+  try { data=JSON.parse(responseText); } catch(parseError) { throw new Error("Server ने सही जवाब नहीं भेजा (HTTP "+response.status+")."); }
 
   if(!response.ok){
 
@@ -566,7 +571,7 @@ form.addEventListener("submit",async(e)=>{
    throw new Error(
     typeof detail==="string"?
     detail:
-    detail?.message || "AI service unavailable"
+    (detail?.message ? detail.message + (detail.errors?.length ? " — " + detail.errors.join("; ") : "") : "AI service unavailable")
    );
 
   }
@@ -601,7 +606,8 @@ form.addEventListener("submit",async(e)=>{
 
  }catch(error){
 
-  reply.textContent="समस्या: "+error.message;
+  const friendly=error.name==="AbortError"?"जवाब आने में बहुत समय लगा। कृपया दोबारा कोशिश करें।":error.message;
+  reply.textContent="समस्या: "+friendly;
 
   statusText.textContent="Connection problem";
 
