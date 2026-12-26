@@ -19,7 +19,8 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 @CapacitorPlugin(name="UMCalling", permissions={
- @Permission(alias="calling", strings={Manifest.permission.CALL_PHONE, Manifest.permission.RECORD_AUDIO})
+ @Permission(alias="callPhone", strings={Manifest.permission.CALL_PHONE}),
+ @Permission(alias="recordAudio", strings={Manifest.permission.RECORD_AUDIO})
 })
 public class CallingPlugin extends Plugin {
  private SpeechRecognizer recognizer;
@@ -31,21 +32,23 @@ public class CallingPlugin extends Plugin {
   tts=new TextToSpeech(getContext(), status->{ if(status==TextToSpeech.SUCCESS) { tts.setLanguage(new Locale("hi","IN")); tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){ public void onStart(String id){} public void onDone(String id){notifyListeners("speechDone",new JSObject());} public void onError(String id){notifyListeners("speechDone",new JSObject());} }); } });
  }
  @PluginMethod public void requestCallingPermissions(PluginCall call) {
-  if(hasPermission("calling")) { call.resolve(); return; }
-  requestPermissionForAlias("calling",call,"permissionResult");
+  if(hasPermission("callPhone") && hasPermission("recordAudio")) { call.resolve(); return; }
+  requestPermissionForAliases(new String[]{"callPhone","recordAudio"},call,"permissionResult");
  }
  @PermissionCallback private void permissionResult(PluginCall call) {
-  if(hasPermission("calling")) call.resolve(); else call.reject("Call aur microphone permission zaroori hai.");
+  if(hasPermission("callPhone") && hasPermission("recordAudio")) call.resolve();
+  else if(!hasPermission("callPhone")) call.reject("Phone permission denied. Android Settings > Apps > UM AI > Permissions > Phone allow karein.");
+  else call.reject("Microphone permission denied. Android Settings > Apps > UM AI > Permissions > Microphone allow karein.");
  }
  @PluginMethod public void placeCall(PluginCall call) {
   String number=call.getString("number","");
   String digits=number.replaceAll("[^0-9]","");
   if(digits.length()!=10){call.reject("10 digit mobile number enter karein.");return;}
-  if(!hasPermission("calling")){requestPermissionForAlias("calling",call,"placeCallAfterPermission");return;}
+  if(!hasPermission("callPhone")){requestPermissionForAlias("callPhone",call,"placeCallAfterPermission");return;}
   dial(digits,call);
  }
  @PermissionCallback private void placeCallAfterPermission(PluginCall call) {
-  if(!hasPermission("calling")){call.reject("Permissions denied.");return;}
+  if(!hasPermission("callPhone")){call.reject("Phone permission denied. Android Settings > Apps > UM AI > Permissions > Phone allow karein.");return;}
   dial(call.getString("number","").replaceAll("[^0-9]",""),call);
  }
  private void dial(String digits,PluginCall call) {
