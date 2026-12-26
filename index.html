@@ -231,6 +231,7 @@ button:disabled{opacity:.5}
 
  <div class="tools">
   <button class="tool" id="voiceToggle">🔊 Voice ON</button>
+  <button class="tool" id="handsFreeToggle">🎧 Hands-free OFF</button>
   <button class="tool" id="clear">🗑️ Clear Chat</button>
  </div>
 
@@ -287,6 +288,8 @@ let currentMime="image/png";
 let voiceOn=true;
 let recognition=null;
 let busy=false;
+let handsFree=false;
+let restartTimer=null;
 
 /* Add Text */
 
@@ -326,7 +329,7 @@ function speak(text){
  const panel=document.getElementById("assistantPanel");
  utterance.onstart=()=>{panel.classList.add("speaking");document.getElementById("assistantState").textContent="Speaking";};
  const finish=()=>{panel.classList.remove("speaking");document.getElementById("assistantState").textContent="Ready to chat";};
- utterance.onend=finish; utterance.onerror=finish;
+ utterance.onend=()=>{finish(); if(handsFree) scheduleHandsFreeRestart();}; utterance.onerror=()=>{finish(); if(handsFree) scheduleHandsFreeRestart();};
  speechSynthesis.speak(utterance);
 }
 
@@ -615,77 +618,80 @@ form.addEventListener("submit",async(e)=>{
 
 });
 
-/* Voice Input */
+/* Hands-free voice with wake phrase */
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const handsFreeToggle=document.getElementById("handsFreeToggle");
+const wakePattern=/^(?:hey\\s*)?(?:um\\s*ai|यूएम\\s*एआई|यम\\s*एआई)[,，.\\s]*/i;
 
-const SpeechRecognition=
- window.SpeechRecognition ||
- window.webkitSpeechRecognition;
-
-if(SpeechRecognition){
-
- recognition=new SpeechRecognition();
-
- recognition.lang=(navigator.language||"hi-IN").startsWith("en")?"en-IN":"hi-IN";
- recognition.continuous=false;
- recognition.interimResults=false;
-
- recognition.onstart=()=>{
-
-  mic.classList.add("listening");
-
-  statusText.textContent="🎙️ सुन रहा हूँ...";
-
- };
-
- recognition.onresult=(event)=>{
-
-  input.value=event.results[0][0].transcript;
-
-  statusText.textContent=
-  "आपका सवाल तैयार है। Send दबाएँ।";
-
- };
-
- recognition.onerror=()=>{
-
-  statusText.textContent=
-  "माइक में समस्या। अनुमति जाँचें।";
-
- };
-
- recognition.onend=()=>{
-
-  mic.classList.remove("listening");
-
- };
-
- mic.onclick=()=>{
-
-  try{
-
-   recognition.start();
-
-  }catch(e){
-
-   statusText.textContent=
-   "माइक पहले से चालू है।";
-
-  }
-
- };
-
-}else{
-
- mic.onclick=()=>{
-
-  statusText.textContent=
-  "इस ब्राउज़र में Voice Input उपलब्ध नहीं है। Chrome में खोलें।";
-
- };
-
+function scheduleHandsFreeRestart(){
+ if(!handsFree || busy || !recognition || (voiceOn && speechSynthesis.speaking)) return;
+ clearTimeout(restartTimer);
+ restartTimer=setTimeout(()=>{try{recognition.start()}catch(e){}},700);
+}
+function setHandsFree(enabled){
+ handsFree=enabled;
+ handsFreeToggle.textContent=enabled?"🎧 Hands-free ON":"🎧 Hands-free OFF";
+ handsFreeToggle.classList.toggle("active",enabled);
+ if(enabled){
+  statusText.textContent='Hands-free चालू — "Hey UM AI" बोलें';
+  try{recognition.start()}catch(e){statusText.textContent="माइक शुरू नहीं हुआ। दोबारा Hands-free दबाएँ।"}
+ }else{
+  clearTimeout(restartTimer);
+  try{recognition.stop()}catch(e){}
+  statusText.textContent="Hands-free बंद";
+ }
 }
 
-</script>
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang="hi-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+ recognition.onstart=()=>{
+  mic.classList.add("listening");
+  if(handsFree) statusText.textContent='सुन रहा हूँ — "Hey UM AI" कहें';
+  else statusText.textContent="🎙️ सुन रहा हूँ...";
+ };
+ recognition.onresult=(event)=>{
+  const heard=(event.results[event.results.length-1][0].transcript||"").trim();
+  if(handsFree){
+   const match=heard.match(wakePattern);
+   if(!match){statusText.textContent='Wake word सुनने की प्रतीक्षा — "Hey UM AI"';return;}
+   const question=heard.slice(match[0].length).trim();
+   if(!question){
+    speak("जी, बोलिए। मैं सुन रही हूँ।");
+    return;
+   }
+   input.value=question;
+   statusText.textContent="आपकी बात समझ रही हूँ...";
+   form.requestSubmit();
+  }else{
+   input.value=heard;
+   statusText.textContent="आपका सवाल तैयार है। Send दबाएँ।";
+  }
+ };
+ recognition.onerror=(event)=>{
+  if(event.error==="not-allowed"||event.error==="service-not-allowed"){
+   handsFree=false;handsFreeToggle.textContent="🎧 Hands-free OFF";
+   handsFreeToggle.classList.remove("active");
+   statusText.textContent="माइक अनुमति दें और Hands-free फिर चालू करें।";
+  }else if(handsFree){
+   statusText.textContent='फिर सुनने की कोशिश — "Hey UM AI" कहें';
+  }else statusText.textContent="माइक में समस्या। अनुमति जाँचें।";
+ };
+ recognition.onend=()=>{
+  mic.classList.remove("listening");
+  if(handsFree) scheduleHandsFreeRestart();
+ };
+ mic.onclick=()=>{
+  if(handsFree){statusText.textContent='Hands-free चालू है — "Hey UM AI" बोलें';return;}
+  try{recognition.start()}catch(e){statusText.textContent="माइक पहले से चालू है।"}
+ };
+ handsFreeToggle.onclick=()=>setHandsFree(!handsFree);
+}else{
+ mic.onclick=()=>{statusText.textContent="इस ब्राउज़र में Voice Input उपलब्ध नहीं है। Chrome इस्तेमाल करें।"};
+ handsFreeToggle.disabled=true;
+ handsFreeToggle.textContent="Hands-free unsupported";
+}
 
-</body>
-</html>
