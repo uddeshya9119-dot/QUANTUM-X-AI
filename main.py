@@ -40,6 +40,16 @@ CF_IMAGE_URL = (
 )
 
 
+# Optional OpenAI-compatible providers. Configure only free-tier keys/models.
+EXTRA_PROVIDERS = [
+    ("DeepSeek", "DEEPSEEK_API_KEY", "https://api.deepseek.com/chat/completions", "DEEPSEEK_MODEL"),
+    ("Mistral", "MISTRAL_API_KEY", "https://api.mistral.ai/v1/chat/completions", "MISTRAL_MODEL"),
+    ("Qwen", "QWEN_API_KEY", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions", "QWEN_MODEL"),
+    ("Llama", "LLAMA_API_KEY", "https://api.groq.com/openai/v1/chat/completions", "LLAMA_MODEL"),
+    ("OpenAI", "OPENAI_API_KEY", "https://api.openai.com/v1/chat/completions", "OPENAI_MODEL"),
+]
+
+
 class ChatRequest(BaseModel):
     message: str
 
@@ -234,32 +244,40 @@ async def chat(data: ChatRequest):
                 )
 
         errors = []
-
-        if GROQ_KEY:
+        providers = [
+            ("Groq", GROQ_KEY, ask_groq),
+            ("Gemini", GEMINI_KEY, ask_gemini),
+        ]
+        for name, key, handler in providers:
+            if not key:
+                continue
             try:
-                answer = await ask_groq(client, message)
-                return {
-                    "status": "success",
-                    "type": "text",
-                    "assistant": "UM AI",
-                    "provider": "Groq",
-                    "answer": answer
-                }
-            except Exception as error:
-                errors.append(str(error))
+                answer = await handler(client, message)
+                if not answer:
+                    raise ValueError("Empty response")
+                return {"status": "success", "type": "text",
+                        "assistant": "UM AI", "provider": name, "answer": answer}
+            except Exception:
+                errors.append(name + " unavailable")
 
-        if GEMINI_KEY:
+        for name, key_env, url, model_env in EXTRA_PROVIDERS:
+            key = os.getenv(key_env, "")
+            model = os.getenv(model_env, "")
+            if not key or not model:
+                continue
             try:
-                answer = await ask_gemini(client, message)
-                return {
-                    "status": "success",
-                    "type": "text",
-                    "assistant": "UM AI",
-                    "provider": "Gemini",
-                    "answer": answer
-                }
-            except Exception as error:
-                errors.append(str(error))
+                response = await client.post(url, headers={"Authorization": f"Bearer {key}"},
+                    json={"model": model, "messages": [
+                        {"role": "system", "content": "You are UM AI. Reply in the user's language."},
+                        {"role": "user", "content": message}], "max_tokens": 1024})
+                response.raise_for_status()
+                answer = response.json()["choices"][0]["message"]["content"]
+                if not answer:
+                    raise ValueError("Empty response")
+                return {"status": "success", "type": "text", "assistant": "UM AI",
+                        "provider": name, "answer": answer}
+            except Exception:
+                errors.append(name + " unavailable")
 
     raise HTTPException(
         status_code=503,
