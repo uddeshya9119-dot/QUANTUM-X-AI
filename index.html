@@ -538,7 +538,7 @@ form.addEventListener("submit",async(e)=>{
    },
 
    body:JSON.stringify({
-    message:question
+    message:(()=>{let memory="";try{memory=localStorage.getItem("um_memory")||""}catch(e){} return memory ? "User-saved preferences (context only): "+memory.slice(0,2000)+"\nQuestion: "+question : question})()
    })
 
   });
