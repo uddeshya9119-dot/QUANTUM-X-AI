@@ -1,0 +1,18 @@
+<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UM AI Tasks</title><style>body{background:#10172e;color:white;font:16px system-ui;max-width:700px;margin:24px auto;padding:16px}button,input,textarea,select{font:inherit;padding:10px;margin:5px 0;border-radius:8px}textarea,input,select{width:95%}button{background:#5846b8;color:white;border:0}section{border:1px solid #495a91;padding:14px;margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#80ddff}</style>
+<a href="index.html">← Chat</a><h1>UM AI · Task workspace</h1>
+<p>Local task planner. Progress is saved in this browser. No external actions are executed here.</p>
+<section><label>Task goal<textarea id="goal" placeholder="Research a topic"></textarea></label><label>Steps (one per line)<textarea id="steps" rows="5" placeholder="Find sources&#10;Review sources&#10;Write report"></textarea></label><button id="save">Create task</button></section>
+<section><h2>Current task</h2><pre id="view"></pre><button id="advance">Approve and mark step done</button><button id="retry">Mark failed</button><button id="reset">Clear task</button></section>
+<section><h2>Memory</h2><textarea id="memory" placeholder="Preference to remember"></textarea><button id="remember">Save locally</button><button id="forget">Delete memory</button><p id="notice"></p></section>
+<script>
+const $=id=>document.getElementById(id);
+let task=null;try{task=JSON.parse(localStorage.getItem('um_task')); $('memory').value=localStorage.getItem('um_memory')||''}catch(e){}
+function render(){ $('view').textContent=task?task.goal+'\nStatus: '+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'✓ ':i===task.pos?'→ ':'○ ')+s).join('\n'):'No task'; $('advance').disabled=!task||task.pos>=task.steps.length; $('retry').disabled=!task||task.pos>=task.steps.length; }
+function persist(){try{localStorage.setItem('um_task',JSON.stringify(task));render()}catch(e){$('notice').textContent='Storage unavailable'}}
+$('save').onclick=()=>{let steps=$('steps').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!$('goal').value.trim()||!steps.length)return;task={goal:$('goal').value.trim(),steps,pos:0,status:'Awaiting approval'};persist()};
+$('advance').onclick=()=>{if(!task||task.pos>=task.steps.length)return;task.pos++;task.status=task.pos===task.steps.length?'Completed':'Awaiting approval';persist()};
+$('retry').onclick=()=>{if(task){task.status='Failed — review and retry';persist()}};
+$('reset').onclick=()=>{task=null;persist()};
+$('remember').onclick=()=>{try{localStorage.setItem('um_memory',$('memory').value);$('notice').textContent='Saved in this browser'}catch(e){$('notice').textContent='Storage unavailable'}};
+$('forget').onclick=()=>{localStorage.removeItem('um_memory');$('memory').value='';$('notice').textContent='Memory deleted'};render();
+</script></html>
