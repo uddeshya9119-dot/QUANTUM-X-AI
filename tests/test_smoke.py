@@ -18,7 +18,10 @@ class Smoke(unittest.TestCase):
         self.assertIn("/openapi.json", paths)
         schema = TestClient(app).get("/openapi.json").json()
         registered = set(schema.get("paths", {}))
-        self.assertTrue({"/health", "/chat", "/team", "/references", "/research"} <= registered)
+        self.assertTrue({"/health", "/chat", "/team", "/references", "/research", "/capabilities"} <= registered)
+        caps = TestClient(app).get("/capabilities")
+        self.assertEqual(caps.status_code, 200)
+        self.assertIn("browser_automation", caps.json())
 
     def test_workflow(self):
         with tempfile.TemporaryDirectory() as tmp:
