@@ -68,6 +68,32 @@ async def assistant_avatar():
     return FileResponse("avatar.svg", media_type="image/svg+xml")
 
 
+
+@app.get("/capabilities")
+async def capabilities():
+    """Report configured features without exposing credentials."""
+    configured = []
+    if GROQ_KEY: configured.append("Groq")
+    if GEMINI_KEY: configured.append("Gemini")
+    for name, key_env, _url, model_env in EXTRA_PROVIDERS:
+        if os.getenv(key_env) and os.getenv(model_env):
+            configured.append(name)
+    return {
+        "service": "UM AI",
+        "chat": bool(configured),
+        "providers": configured,
+        "image_generation": bool(CF_ACCOUNT and CF_TOKEN),
+        "team_drafting": bool(configured),
+        "reference_lookup": True,
+        "research": bool(configured),
+        "browser_automation": False,
+        "voice": "browser_web_speech",
+        "local_browser_memory": True,
+        "cloud_memory": False,
+        "background_queue": bool(os.getenv("UM_WORKER_TOKEN") and os.getenv("UM_TASK_DB")),
+        "background_worker_process": False
+    }
+
 @app.get("/health")
 async def health():
     return {"status": "healthy", "service": "UM AI"}
