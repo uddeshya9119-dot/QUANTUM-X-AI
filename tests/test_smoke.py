@@ -1,13 +1,24 @@
 import unittest
 import tempfile
 from pathlib import Path
+from fastapi.testclient import TestClient
 from main import app
 from agent_workflow import Workflow
 
 class Smoke(unittest.TestCase):
-    def test_routes(self):
-        paths = {r.path for r in app.routes}
-        self.assertTrue({"/health", "/chat", "/team", "/references", "/research"} <= paths)
+    def test_health_route(self):
+        response = TestClient(app).get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "healthy")
+
+    def test_core_routes_registered(self):
+        # FastAPI's newer router implementation may expose included routers
+        # without a direct .path attribute; inspect safely.
+        paths = {getattr(route, "path", None) for route in app.routes}
+        self.assertIn("/openapi.json", paths)
+        schema = TestClient(app).get("/openapi.json").json()
+        registered = set(schema.get("paths", {}))
+        self.assertTrue({"/health", "/chat", "/team", "/references", "/research"} <= registered)
 
     def test_workflow(self):
         with tempfile.TemporaryDirectory() as tmp:
