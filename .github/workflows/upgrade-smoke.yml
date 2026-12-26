@@ -1,0 +1,31 @@
+name: Upgrade smoke tests
+on:
+  push:
+    branches: [upgrade/agent-foundation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q main.py agent_workflow.py
+      - run: python -m unittest discover -s tests
+      - run: |
+          python - <<'PY'
+          import re, pathlib, subprocess, tempfile
+          for name in ('index.html','tasks.html'):
+              html = pathlib.Path(name).read_text()
+              for script in re.findall(r'<script[^>]*>(.*?)</script>', html, re.S):
+                  with tempfile.NamedTemporaryFile(suffix='.js', mode='w') as f:
+                      f.write(script); f.flush()
+                      subprocess.run(['node','--check',f.name], check=True)
+          PY
