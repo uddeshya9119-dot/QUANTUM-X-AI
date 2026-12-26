@@ -1,0 +1,95 @@
+<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UM AI Tasks</title><style>body{background:#10172e;color:white;font:16px system-ui;max-width:700px;margin:24px auto;padding:16px}button,input,textarea,select{font:inherit;padding:10px;margin:5px 0;border-radius:8px}textarea,input,select{width:95%}button{background:#5846b8;color:white;border:0}section{border:1px solid #495a91;padding:14px;margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#80ddff}</style>
+<a href="index.html">← Chat</a><h1>UM AI · Task workspace</h1>
+<p>Task steps run as AI drafting requests after approval. Results and progress are saved in this browser. No external actions or code execution.</p>
+<section><label>Task goal<textarea id="goal" placeholder="Research a topic"></textarea></label><label>Steps (one per line)<textarea id="steps" rows="5" placeholder="Find sources&#10;Review sources&#10;Write report"></textarea></label><button id="plan">Suggest steps with AI</button><button id="save">Create task</button></section>
+<section><h2>Current task</h2><pre id="view"></pre><button id="advance">Run approved step (AI draft)</button><button id="retry">Mark failed</button><button id="reset">Clear task</button></section>
+<section><h2>Export task</h2><button id="export">Download task notes</button></section>
+<section><h2>Memory</h2><textarea id="memory" placeholder="Preference to remember"></textarea><button id="remember">Save locally</button><button id="forget">Delete memory</button><p id="notice"></p></section>
+<section><h2>AI Team</h2><p>Planner, writer and reviewer (no live browsing or code execution).</p><button id="team">Run team</button><pre id="teamout"></pre></section>
+<section><h2>Reference lookup</h2><input id="refquery" placeholder="Topic (English works best)"><button id="lookup">Find Wikipedia sources</button><div id="refs"></div></section>
+<section><h2>Research report</h2><button id="research">Research goal with sources</button><pre id="researchout"></pre></section>
+<section><h2>Calculator tool</h2><input id="calcA" type="number" step="any" placeholder="First number"><select id="calcOp"><option>+</option><option>-</option><option>*</option><option>/</option></select><input id="calcB" type="number" step="any" placeholder="Second number"><button id="calcGo" type="button">Calculate</button><p id="calcResult" aria-live="polite"></p></section>
+<script>document.getElementById('calcGo').onclick=()=>{const a=document.getElementById('calcA').value,b=document.getElementById('calcB').value,op=document.getElementById('calcOp').value,out=document.getElementById('calcResult');if(a===''||b===''){out.textContent='Enter both numbers';return}const x=Number(a),y=Number(b);const z=op==='+'?x+y:op==='-'?x-y:op==='*'?x*y:x/y;out.textContent=Number.isFinite(z)?'Result: '+z:'Invalid calculation';};</script>
+<script>
+const $=id=>document.getElementById(id);
+$('plan').onclick=async()=>{const goal=$('goal').value.trim();if(!goal)return;$('plan').disabled=true;$('notice').textContent='Planning…';try{const r=await fetch('https://quantum-x-ai.onrender.com/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:'Suggest a short numbered list of actionable steps for this goal. Goal: '+goal})});if(!r.ok)throw Error('Planning unavailable');const d=await r.json();$('steps').value=d.plan;$('notice').textContent='Review and edit suggested steps before creating task.'}catch(e){$('notice').textContent=e.message}finally{$('plan').disabled=false}};
+$('research').onclick=async()=>{const goal=$('goal').value.trim();if(!goal)return;const out=$('researchout');out.textContent='Working…';$('research').disabled=true;try{const r=await fetch('https://quantum-x-ai.onrender.com/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal})});if(!r.ok)throw Error('Research unavailable');const d=await r.json();out.textContent='Plan: '+d.plan+'\nReport: '+d.draft+'\nReview: '+d.review+'\nSources: '+d.sources.map(x=>x.url).join('\n')}catch(e){out.textContent=e.message}finally{$('research').disabled=false}};
+
+$('lookup').onclick=async()=>{const q=$('refquery').value.trim()||$('goal').value.trim();if(!q)return;const out=$('refs');out.textContent='Searching…';$('lookup').disabled=true;try{const r=await fetch('https://quantum-x-ai.onrender.com/references',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})});if(!r.ok)throw Error('Lookup unavailable');const d=await r.json();out.textContent='';for(const h of d.sources){const p=document.createElement('p'),a=document.createElement('a');a.href=h.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=h.title;p.append(a,document.createTextNode(' — '+h.snippet));out.append(p)}if(!d.sources.length)out.textContent='No results';}catch(e){out.textContent=e.message}finally{$('lookup').disabled=false}};
+
+$('team').onclick=async()=>{const goal=$('goal').value.trim();if(!goal)return;$('team').disabled=true;$('teamout').textContent='Working…';try{const r=await fetch('https://quantum-x-ai.onrender.com/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal})});if(!r.ok)throw Error('Team unavailable');const d=await r.json();$('teamout').textContent='Plan: '+d.plan+'\nDraft: '+d.draft+'\nReview: '+d.review;}catch(e){$('teamout').textContent=e.message;}finally{$('team').disabled=false;}};
+$('export').onclick=()=>{const goal=$('goal').value.trim();const content=task?task.goal+'\n'+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'[x] ':'[ ] ')+s).join('\n')+'\n\nResults:\n'+(task.results||[]).join('\n\n'):goal;if(!content)return;const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='UM-AI-task.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+let task=null;try{task=JSON.parse(localStorage.getItem('um_task')); $('memory').value=localStorage.getItem('um_memory')||''}catch(e){}
+if(task&&task.status==='Running'){task.status='Interrupted — retry current step';try{localStorage.setItem('um_task',JSON.stringify(task))}catch(e){}}
+function render(){ $('view').textContent=task?task.goal+'\nStatus: '+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'✓ ':i===task.pos?'→ ':'○ ')+s).join('\n')+(task.results?'\n\nResults:\n'+task.results.join('\n\n'):''):'No task'; $('advance').disabled=!task||task.pos>=task.steps.length; $('retry').disabled=!task||task.pos>=task.steps.length; }
+function persist(){try{localStorage.setItem('um_task',JSON.stringify(task));render()}catch(e){$('notice').textContent='Storage unavailable'}}
+$('save').onclick=()=>{let steps=$('steps').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!$('goal').value.trim()||!steps.length)return;task={goal:$('goal').value.trim(),steps,pos:0,status:'Awaiting approval'};persist()};
+$('advance').onclick=async()=>{if(!task||task.pos>=task.steps.length)return;const current=task;const pos=current.pos;const button=$('advance');button.disabled=true;$('reset').disabled=true;$('save').disabled=true;$('retry').disabled=true;current.status='Running';persist();button.disabled=true;try{const r=await fetch('https://quantum-x-ai.onrender.com/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:'User-saved preferences (optional): '+($('memory').value||'')+'\nTask goal: '+current.goal+'\nDraft this step only: '+current.steps[pos]+'\nPrior results: '+JSON.stringify(current.results||[])+'\nDo not claim external actions were performed.'})});if(!r.ok)throw Error('AI request failed');const d=await r.json();current.results=current.results||[];current.results[pos]=d.draft+'\nReview: '+d.review;current.pos++;current.status=current.pos===current.steps.length?'Completed':'Awaiting approval';}catch(e){current.status='Failed — '+e.message+'; retry available';}finally{$('reset').disabled=false;$('save').disabled=false;persist();}};
+$('retry').onclick=()=>{if(task){task.status='Failed — review and retry';persist()}};
+$('reset').onclick=()=>{task=null;persist()};
+$('remember').onclick=()=>{try{localStorage.setItem('um_memory',$('memory').value);$('notice').textContent='Saved in this browser'}catch(e){$('notice').textContent='Storage unavailable'}};
+$('forget').onclick=()=>{localStorage.removeItem('um_memory');$('memory').value='';$('notice').textContent='Memory deleted'};render();
+$('retry').textContent='Retry current step';$('retry').onclick=()=>{$('advance').click()};
+$('export').onclick=()=>{const content=task?task.goal+'\n'+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'[x] ':'[ ] ')+s).join('\n')+'\nResults:\n'+(task.results||[]).join('\n\n'):$('goal').value;if(!content)return;const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='UM-AI-task.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+</script><section><h2>Browser tool</h2><p>Open a website or search in a new tab. You approve each navigation; this does not control the page.</p><label>Website URL or search terms<input id="browserInput" placeholder="https://example.com or search terms"></label><button id="browserOpen" type="button">Approve &amp; open tab</button><p id="browserStatus" aria-live="polite"></p></section>
+<script>
+document.getElementById('browserOpen').onclick=()=>{
+ const raw=document.getElementById('browserInput').value.trim(),out=document.getElementById('browserStatus');
+ if(!raw){out.textContent='Enter a URL or search terms.';return}
+ let url;
+ try{if(raw.toLowerCase().startsWith('https://')||raw.toLowerCase().startsWith('http://')){url=new URL(raw);if(url.username||url.password)throw Error('Invalid URL')}else if(/^[a-z][a-z0-9+.-]*:/i.test(raw)){throw Error('Only HTTP(S) URLs are allowed')}else{url=new URL('https://www.google.com/search');url.searchParams.set('q',raw)}
+ if(!['https:','http:'].includes(url.protocol))throw Error('Invalid URL');
+ window.open(url.href,'_blank','noopener,noreferrer');out.textContent='Requested new tab: '+url.hostname;
+ }catch(e){out.textContent=e.message}
+};
+</script>
+<section><h2>Memory &amp; task backup</h2><p>Export your local task and preferences to transfer them manually to another device. Backups may contain private information.</p><button id="backup">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".json,application/json"></label><p id="backupStatus" aria-live="polite"></p></section>
+<script>
+$('backup').onclick=()=>{const data={version:1,task,memory:$('memory').value};const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='um-ai-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('restore').onchange=async e=>{const file=e.target.files[0],out=$('backupStatus');if(!file)return;try{if(file.size>1000000)throw Error('Backup too large');const d=JSON.parse(await file.text());if(d.version!==1||typeof d.memory!=='string'||d.memory.length>20000)throw Error('Invalid backup');const t=d.task;if(t!==null&&(!t||typeof t.goal!=='string'||!Array.isArray(t.steps)||!t.steps.every(x=>typeof x==='string')||!Number.isInteger(t.pos)||t.pos<0||t.pos>t.steps.length||typeof t.status!=='string'||(t.results&&!Array.isArray(t.results))))throw Error('Invalid task');if(!confirm('Replace the current task and saved preferences?'))return;task=t;if(task&&task.status==='Running')task.status='Interrupted — retry current step';$('memory').value=d.memory;localStorage.setItem('um_memory',d.memory);persist();out.textContent='Backup restored.';}catch(err){out.textContent=err.message}finally{e.target.value=''}};
+</script><section><h2>Expression runner</h2><p>Run arithmetic expressions only (numbers, +, -, *, / and parentheses). No Python or JavaScript execution.</p><input id="expr" placeholder="(12 + 3) * 2"><button id="runExpr">Run expression</button><pre id="exprOut" aria-live="polite"></pre></section>
+<script>
+function arithmetic(s){
+ if(s.length>200)throw Error('Expression too long');
+ const t=s.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+*/-]|\S/g)||[];let i=0;
+ function atom(){const v=t[i++];if(v==='('){const n=sum();if(t[i++]!==')')throw Error('Missing )');return n}if(v==='-')return -atom();if(v==='+')return atom();if(!v||! /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v))throw Error('Invalid number');return Number(v)}
+ function product(){let n=atom();while(t[i]==='*'||t[i]==='/'){const op=t[i++],b=atom();n=op==='*'?n*b:n/b}return n}
+ function sum(){let n=product();while(t[i]==='+'||t[i]==='-'){const op=t[i++],b=product();n=op==='+'?n+b:n-b}return n}
+ const n=sum();if(i!==t.length||!Number.isFinite(n))throw Error('Invalid expression or result');return n
+}
+$('runExpr').onclick=()=>{try{$('exprOut').textContent=String(arithmetic($('expr').value))}catch(e){$('exprOut').textContent=e.message}};
+</script><section><h2>Auto-run approved draft steps</h2><p>Runs remaining steps in this task while this page is open. Stops on errors, completion, or your request. No external actions.</p><button id="autoStart">Approve all remaining drafts &amp; run</button><button id="autoStop">Stop after current step</button><p id="autoStatus" aria-live="polite"></p></section>
+<script>
+let autoRunning=false,autoStop=false;
+$('autoStop').onclick=()=>{autoStop=true;$('autoStatus').textContent='Stopping after current step.'};
+$('autoStart').onclick=async()=>{
+ if(autoRunning||!task||task.pos>=task.steps.length)return;
+ if(!confirm('Approve all remaining AI draft steps? This may use API quota.'))return;
+ autoRunning=true;autoStop=false;$('autoStart').disabled=true;
+ const current=task;let failures=0;
+ try{
+ while(!autoStop&&task===current&&current.pos<current.steps.length){
+ const before=current.pos;
+ $('autoStatus').textContent='Running step '+(before+1);
+ $('advance').click();
+ while(task===current&&current.status==='Running')await new Promise(r=>setTimeout(r,300));
+ if(task!==current)return;
+ if(current.pos===before){
+  failures++;
+  if(failures>=3){$('autoStatus').textContent='Stopped after 3 failed attempts. Review and retry manually.';return}
+  $('autoStatus').textContent='Retrying after error ('+failures+'/3)…';
+  await new Promise(r=>setTimeout(r,failures*2000));
+ }else{failures=0}
+ }
+ $('autoStatus').textContent=autoStop?'Stopped.':'Finished.';
+ }finally{autoRunning=false;$('autoStart').disabled=false}
+};
+</script><section><h2>Background drafts</h2><p>Requires a deployed worker and persistent database. Runs approved draft steps after this page closes. Enter the owner token for this session only.</p><label>Worker token <input id="bgToken" type="password" autocomplete="off"></label><button id="bgStart">Approve and queue current steps</button><label>Job ID <input id="bgId"></label><button id="bgCheck">Check job</button><button id="bgStop">Stop job</button><pre id="bgOut" aria-live="polite"></pre></section>
+<script>
+const bgApi='https://quantum-x-ai.onrender.com/background/tasks';
+async function bgCall(path,method='GET',body){const token=$('bgToken').value;if(!token)throw Error('Enter worker token');const r=await fetch(bgApi+path,{method,headers:{'X-Worker-Token':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Request failed: '+r.status);return r.json()}
+$('bgStart').onclick=async()=>{try{if(!task||task.pos>=task.steps.length)throw Error('Create a task first');if(!confirm('Queue remaining steps as AI drafts? This uses provider quota.'))return;const d=await bgCall('','POST',{steps:task.steps.slice(task.pos).map(s=>task.goal+' — '+s)});$('bgId').value=d.id;localStorage.setItem('um_bg_id',d.id);$('bgOut').textContent='Queued. Save job ID: '+d.id}catch(e){$('bgOut').textContent=e.message}};
+try{$('bgId').value=localStorage.getItem('um_bg_id')||''}catch(e){}
+$('bgCheck').onclick=async()=>{try{const id=$('bgId').value.trim();if(!id)throw Error('Enter job ID');const d=await bgCall('/'+encodeURIComponent(id));$('bgOut').textContent=d.status+' ('+d.pos+'/'+d.steps.length+')\n'+d.results.join('\n\n')}catch(e){$('bgOut').textContent=e.message}};
+$('bgStop').onclick=async()=>{try{const id=$('bgId').value.trim();if(!id||!confirm('Stop this job?'))return;const d=await bgCall('/'+encodeURIComponent(id)+'/stop','POST');$('bgOut').textContent=d.stopped?'Stopped':'Already finished or stopped'}catch(e){$('bgOut').textContent=e.message}};
+</script></html>

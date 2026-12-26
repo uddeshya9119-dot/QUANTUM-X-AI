@@ -1,0 +1,35 @@
+import unittest
+import tempfile
+from pathlib import Path
+from fastapi.testclient import TestClient
+from main import app
+from agent_workflow import Workflow
+
+class Smoke(unittest.TestCase):
+    def test_health_route(self):
+        response = TestClient(app).get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "healthy")
+
+    def test_core_routes_registered(self):
+        # FastAPI's newer router implementation may expose included routers
+        # without a direct .path attribute; inspect safely.
+        paths = {getattr(route, "path", None) for route in app.routes}
+        self.assertIn("/openapi.json", paths)
+        schema = TestClient(app).get("/openapi.json").json()
+        registered = set(schema.get("paths", {}))
+        self.assertTrue({"/health", "/chat", "/team", "/references", "/research"} <= registered)
+
+    def test_workflow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            async def echo(args):
+                return args
+            w = Workflow(str(Path(tmp) / "test.db"), {"echo": echo})
+            tid = w.create([{"name": "echo", "args": {"value": 1}}])
+            self.assertEqual(w.inspect(tid)["status"], "awaiting_approval")
+            import asyncio
+            result = asyncio.run(w.approve_next(tid))
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(result["results"], [{"value": 1}])
+            with self.assertRaises(ValueError):
+                w.create([{"name": "unknown"}])

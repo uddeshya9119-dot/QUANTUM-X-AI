@@ -150,6 +150,12 @@ button:disabled{opacity:.5}
  text-align:center;margin-top:8px
 }
 
+/* Assistant panel */
+#assistantPanel{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(110deg,#121b38,#20143d);border-bottom:1px solid #38487b}
+#assistantPanel img{width:62px;height:62px;object-fit:cover;border-radius:50%;border:2px solid #5ce4ff;box-shadow:0 0 18px #487bff}
+#assistantPanel small{color:#a9c5ff}
+#assistantPanel.speaking img{animation:glow 1s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 25px #a078ff;transform:scale(1.04)}}
 /* Image Preview */
 
 #imagePreview{
@@ -188,7 +194,13 @@ button:disabled{opacity:.5}
  #send{padding:0 12px}
 }
 </style>
-</head>
+<style>
+#assistantPanel{position:relative;overflow:hidden}
+#assistantPanel img{transition:transform .3s,box-shadow .3s}
+#assistantPanel.speaking img{animation:avatarTalk .65s ease-in-out infinite alternate}
+@keyframes avatarTalk{from{transform:scale(1);box-shadow:0 0 12px #487bff}to{transform:scale(1.06);box-shadow:0 0 26px #a078ff}}
+@media(prefers-reduced-motion:reduce){#assistantPanel img{animation:none!important;transition:none}}
+</style></head>
 
 <body>
 
@@ -200,6 +212,11 @@ button:disabled{opacity:.5}
  </div>
 </header>
 
+<nav style="padding:8px 16px;background:#172044"><a style="color:#8feaff" href="tasks.html">Task workspace · Memory</a></nav>
+<section id="assistantPanel">
+ <img src="avatar.svg" alt="UM AI female android illustration">
+ <div><strong>UM AI · Assistant</strong><br><small id="assistantState">Ready to chat</small></div>
+</section>
 <div id="messages">
  <div class="welcome">
   <div class="robot">🤖</div>
@@ -299,8 +316,17 @@ function speak(text){
  const utterance=new SpeechSynthesisUtterance(text);
 
  utterance.lang=/[\u0900-\u097F]/.test(text)?"hi-IN":"en-US";
- utterance.rate=1.05;
+ utterance.rate=1.0;
+ const voices=speechSynthesis.getVoices();
+ const lang=utterance.lang.slice(0,2);
+ const matching=voices.filter(v=>v.lang.toLowerCase().startsWith(lang));
+ const preferred=matching.find(v=>/female|samantha|zira|heera|swara|aditi|neerja/i.test(v.name));
+ if(preferred || matching[0])utterance.voice=preferred || matching[0];
 
+ const panel=document.getElementById("assistantPanel");
+ utterance.onstart=()=>{panel.classList.add("speaking");document.getElementById("assistantState").textContent="Speaking";};
+ const finish=()=>{panel.classList.remove("speaking");document.getElementById("assistantState").textContent="Ready to chat";};
+ utterance.onend=finish; utterance.onerror=finish;
  speechSynthesis.speak(utterance);
 }
 
@@ -523,7 +549,7 @@ form.addEventListener("submit",async(e)=>{
    },
 
    body:JSON.stringify({
-    message:question
+    message:(()=>{let memory="";try{memory=localStorage.getItem("um_memory")||""}catch(e){} return memory ? "User-saved preferences (context only): "+memory.slice(0,2000)+"\nQuestion: "+question : question})()
    })
 
   });
@@ -599,7 +625,7 @@ if(SpeechRecognition){
 
  recognition=new SpeechRecognition();
 
- recognition.lang="hi-IN";
+ recognition.lang=(navigator.language||"hi-IN").startsWith("en")?"en-IN":"hi-IN";
  recognition.continuous=false;
  recognition.interimResults=false;
 
