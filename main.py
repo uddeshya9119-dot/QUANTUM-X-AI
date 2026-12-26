@@ -315,3 +315,33 @@ async def team(data: TeamRequest):
         draft = await run_role("writer and coding assistant: draft the solution or code, do not execute", goal + "\\nPlan: " + plan)
         review = await run_role("reviewer: identify errors, missing evidence and suggested fixes", goal + "\\nDraft: " + draft)
         return {"plan": plan, "draft": draft, "review": review}
+
+
+# Read-only reference lookup. Search results are snippets, not verified facts.
+class ReferenceRequest(BaseModel):
+    query: str
+
+@app.post("/references")
+async def references(data: ReferenceRequest):
+    query = data.query.strip()
+    if not query or len(query) > 300:
+        raise HTTPException(status_code=400, detail="Enter a query under 300 characters")
+    try:
+        async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
+            response = await client.get(
+                "https://en.wikipedia.org/w/api.php",
+                params={"action": "query", "list": "search", "srsearch": query,
+                        "srlimit": 5, "format": "json"},
+                headers={"User-Agent": "UM-AI-ReferenceLookup/1.0"})
+            response.raise_for_status()
+            from html import unescape
+            import re
+            from urllib.parse import quote
+            hits = response.json().get("query", {}).get("search", [])
+            return {"sources": [
+                {"title": h["title"],
+                 "url": "https://en.wikipedia.org/?curid=" + str(h["pageid"]),
+                 "snippet": unescape(re.sub(r"<[^>]*>", "", h.get("snippet", "")))}
+                for h in hits]}
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(status_code=503, detail="Reference lookup unavailable")
