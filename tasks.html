@@ -66,14 +66,20 @@ $('autoStart').onclick=async()=>{
  if(autoRunning||!task||task.pos>=task.steps.length)return;
  if(!confirm('Approve all remaining AI draft steps? This may use API quota.'))return;
  autoRunning=true;autoStop=false;$('autoStart').disabled=true;
- const current=task;
+ const current=task;let failures=0;
  try{
  while(!autoStop&&task===current&&current.pos<current.steps.length){
  const before=current.pos;
  $('autoStatus').textContent='Running step '+(before+1);
  $('advance').click();
  while(task===current&&current.status==='Running')await new Promise(r=>setTimeout(r,300));
- if(task!==current||current.pos===before){$('autoStatus').textContent='Stopped; review task status.';return}
+ if(task!==current)return;
+ if(current.pos===before){
+  failures++;
+  if(failures>=3){$('autoStatus').textContent='Stopped after 3 failed attempts. Review and retry manually.';return}
+  $('autoStatus').textContent='Retrying after error ('+failures+'/3)…';
+  await new Promise(r=>setTimeout(r,failures*2000));
+ }else{failures=0}
  }
  $('autoStatus').textContent=autoStop?'Stopped.':'Finished.';
  }finally{autoRunning=false;$('autoStart').disabled=false}
