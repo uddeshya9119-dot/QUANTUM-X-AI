@@ -47,7 +47,7 @@ header small{color:#50e7d0}
  color:#bdc9f1;max-width:330px
 }
 
-.robot{font-size:65px;filter:drop-shadow(0 0 18px #27cfff)}
+.robot{width:116px;height:116px;object-fit:cover;border-radius:50%;border:3px solid #55dcff;box-shadow:0 0 28px #387bff99;display:block;margin:0 auto 10px}
 
 .welcome h1{
  font-size:35px;margin:8px 0;
@@ -219,7 +219,7 @@ button:disabled{opacity:.5}
 </section>
 <div id="messages">
  <div class="welcome">
-  <div class="robot">🤖</div>
+  <img class="robot" src="/avatar.svg" alt="UM AI female assistant avatar">
   <h1>UM AI</h1>
   <p>नमस्ते! मैं आपका स्मार्ट AI Assistant हूँ।<br>
   मुझसे सवाल पूछिए या कोई तस्वीर बनवाइए।</p>
@@ -353,7 +353,7 @@ document.getElementById("clear").onclick=()=>{
 
  messages.innerHTML=`
  <div class="welcome">
- <div class="robot">🤖</div>
+ <img class="robot" src="/avatar.svg" alt="UM AI female assistant avatar">
  <h1>UM AI</h1>
  <p>नमस्ते! मुझसे कुछ भी पूछिए।<br>
  Chat · Image · Voice</p>
