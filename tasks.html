@@ -42,4 +42,8 @@ document.getElementById('browserOpen').onclick=()=>{
  }catch(e){out.textContent=e.message}
 };
 </script>
-</html>
+<section><h2>Memory &amp; task backup</h2><p>Export your local task and preferences to transfer them manually to another device. Backups may contain private information.</p><button id="backup">Export backup</button><label>Restore backup <input id="restore" type="file" accept=".json,application/json"></label><p id="backupStatus" aria-live="polite"></p></section>
+<script>
+$('backup').onclick=()=>{const data={version:1,task,memory:$('memory').value};const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='um-ai-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('restore').onchange=async e=>{const file=e.target.files[0],out=$('backupStatus');if(!file)return;try{if(file.size>1000000)throw Error('Backup too large');const d=JSON.parse(await file.text());if(d.version!==1||typeof d.memory!=='string'||d.memory.length>20000)throw Error('Invalid backup');const t=d.task;if(t!==null&&(!t||typeof t.goal!=='string'||!Array.isArray(t.steps)||!t.steps.every(x=>typeof x==='string')||!Number.isInteger(t.pos)||t.pos<0||t.pos>t.steps.length||typeof t.status!=='string'||(t.results&&!Array.isArray(t.results))))throw Error('Invalid task');if(!confirm('Replace the current task and saved preferences?'))return;task=t;if(task&&task.status==='Running')task.status='Interrupted — retry current step';$('memory').value=d.memory;localStorage.setItem('um_memory',d.memory);persist();out.textContent='Backup restored.';}catch(err){out.textContent=err.message}finally{e.target.value=''}};
+</script></html>
