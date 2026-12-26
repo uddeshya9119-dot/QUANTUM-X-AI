@@ -30,4 +30,16 @@ $('remember').onclick=()=>{try{localStorage.setItem('um_memory',$('memory').valu
 $('forget').onclick=()=>{localStorage.removeItem('um_memory');$('memory').value='';$('notice').textContent='Memory deleted'};render();
 $('retry').textContent='Retry current step';$('retry').onclick=()=>{$('advance').click()};
 $('export').onclick=()=>{const content=task?task.goal+'\n'+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'[x] ':'[ ] ')+s).join('\n')+'\nResults:\n'+(task.results||[]).join('\n\n'):$('goal').value;if(!content)return;const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='UM-AI-task.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-</script></html>
+</script><section><h2>Browser tool</h2><p>Open a website or search in a new tab. You approve each navigation; this does not control the page.</p><label>Website URL or search terms<input id="browserInput" placeholder="https://example.com or search terms"></label><button id="browserOpen" type="button">Approve &amp; open tab</button><p id="browserStatus" aria-live="polite"></p></section>
+<script>
+document.getElementById('browserOpen').onclick=()=>{
+ const raw=document.getElementById('browserInput').value.trim(),out=document.getElementById('browserStatus');
+ if(!raw){out.textContent='Enter a URL or search terms.';return}
+ let url;
+ try{if(/^https?:\\/\\//i.test(raw)){url=new URL(raw);if(url.username||url.password)throw Error('Invalid URL')}else if(/^[a-z][a-z0-9+.-]*:/i.test(raw)){throw Error('Only HTTP(S) URLs are allowed')}else{url=new URL('https://www.google.com/search');url.searchParams.set('q',raw)}
+ if(!['https:','http:'].includes(url.protocol))throw Error('Invalid URL');
+ window.open(url.href,'_blank','noopener,noreferrer');out.textContent='Requested new tab: '+url.hostname;
+ }catch(e){out.textContent=e.message}
+};
+</script>
+</html>
