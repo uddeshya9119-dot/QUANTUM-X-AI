@@ -516,113 +516,84 @@ function showImage(data){
 
 }
 
-/* Chat API */
-
-form.addEventListener("submit",async(e)=>{
-
- e.preventDefault();
-
- const question=input.value.trim();
-
- if(!question || busy)return;
+/* Chat API — resilient send handler */
+async function sendMessage(event){
+ if(event){event.preventDefault();}
+ if(busy)return;
+ const question=(input.value||"").trim();
+ if(!question){statusText.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
 
  busy=true;
-
- addText(question,"user");
-
+ const userBubble=addText(question,"user");
  input.value="";
-
  send.disabled=true;
  send.textContent="Wait...";
-
  statusText.textContent="UM AI सोच रहा है...";
-
- const reply=addText(
-  "✨ UM AI जवाब तैयार कर रहा है...","ai"
- );
-
- try{
-
-  const controller=new AbortController();
-  const requestTimer=setTimeout(()=>controller.abort(),135000);
-  let response;
-  try { response=await fetch(API,{
-
-   method:"POST",
-
-   headers:{
-    "Content-Type":"application/json"
-   },
-
-   body:JSON.stringify({
-    message:(()=>{let memory="";try{memory=localStorage.getItem("um_memory")||""}catch(e){} return memory ? "User-saved preferences (context only): "+memory.slice(0,2000)+"\nQuestion: "+question : question})()
-   }),
-   signal:controller.signal
-  }); } finally { clearTimeout(requestTimer); }
-
-  let data;
-  const responseText=await response.text();
-  try { data=JSON.parse(responseText); } catch(parseError) { throw new Error("Server ने सही जवाब नहीं भेजा (HTTP "+response.status+")."); }
-
-  if(!response.ok){
-
-   const detail=data.detail;
-
-   throw new Error(
-    typeof detail==="string"?
-    detail:
-    (detail?.message ? detail.message + (detail.errors?.length ? " — " + detail.errors.join("; ") : "") : "AI service unavailable")
-   );
-
-  }
-
-  reply.remove();
-
-  if(data.type==="image" && data.image_base64){
-
-   showImage(data);
-
-  }else{
-
-   const answer=data.answer ||
-   "कोई जवाब नहीं मिला।";
-
-   const div=addText(answer,"ai");
-
-   const button=document.createElement("button");
-
-   button.className="speaker";
-   button.textContent="🔊 जवाब सुनें";
-
-   button.onclick=()=>speak(answer);
-
-   div.appendChild(button);
-
-   if(voiceOn)speak(answer);
-
-  }
-
-  statusText.textContent="● UM AI Online";
-
- }catch(error){
-
-  const friendly=error.name==="AbortError"?"जवाब आने में बहुत समय लगा। कृपया दोबारा कोशिश करें।":error.message;
-  reply.textContent="समस्या: "+friendly;
-
-  statusText.textContent="Connection problem";
-
- }
-
- busy=false;
- if(handsFree) scheduleHandsFreeRestart();
-
- send.disabled=false;
- send.textContent="Send ➤";
-
- input.focus();
-
+ const reply=addText("✨ UM AI जवाब तैयार कर रहा है...","ai");
  messages.scrollTop=messages.scrollHeight;
 
+ try{
+  let remembered="";
+  try{remembered=localStorage.getItem("um_memory")||"";}catch(storageError){}
+  const payload=remembered ? "User-saved preferences (context only): "+remembered.slice(0,2000)+"\nQuestion: "+question : question;
+  const controller=new AbortController();
+  const timer=setTimeout(function(){controller.abort();},135000);
+  let response;
+  try{
+   response=await fetch("/chat",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Accept":"application/json"},
+    body:JSON.stringify({message:payload}),
+    signal:controller.signal
+   });
+  }finally{clearTimeout(timer);}
+  const raw=await response.text();
+  let data;
+  try{data=JSON.parse(raw);}catch(parseError){throw new Error("Server का जवाब पढ़ा नहीं जा सका (HTTP "+response.status+").");}
+  if(!response.ok){
+   let detail=data.detail;
+   if(typeof detail==="object" && detail!==null){
+    let extra=Array.isArray(detail.errors)?detail.errors.join("; "):"";
+    throw new Error((detail.message||"AI service unavailable")+(extra?" — "+extra:""));
+   }
+   throw new Error(detail||"AI service unavailable (HTTP "+response.status+").");
+  }
+  reply.remove();
+  if(data.type==="image" && data.image_base64){showImage(data);}
+  else{
+   const answer=data.answer||"AI से खाली जवाब मिला।";
+   const answerBubble=addText(answer,"ai");
+   const speaker=document.createElement("button");
+   speaker.className="speaker";
+   speaker.type="button";
+   speaker.textContent="🔊 जवाब सुनें";
+   speaker.onclick=function(){speak(answer);};
+   answerBubble.appendChild(speaker);
+   if(voiceOn)speak(answer);
+  }
+  statusText.textContent="● UM AI Online";
+ }catch(error){
+  reply.textContent="समस्या: "+(error.name==="AbortError"?"जवाब आने में बहुत समय लगा। दोबारा कोशिश करें।":error.message);
+  statusText.textContent="Connection problem";
+ }finally{
+  busy=false;
+  if(handsFree)scheduleHandsFreeRestart();
+  send.disabled=false;
+  send.textContent="Send ➤";
+  messages.scrollTop=messages.scrollHeight;
+  input.focus();
+ }
+}
+form.addEventListener("submit",sendMessage);
+send.addEventListener("click",function(event){
+ if(event.detail===0){sendMessage(event);}
+});
+input.addEventListener("keydown",function(event){
+ if(event.key==="Enter" && !event.shiftKey){
+  event.preventDefault();
+  if(form.requestSubmit)form.requestSubmit();
+  else sendMessage(event);
+ }
 });
 
 /* Hands-free voice with wake phrase */
