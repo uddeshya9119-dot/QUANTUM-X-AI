@@ -36,7 +36,7 @@ document.getElementById('browserOpen').onclick=()=>{
  const raw=document.getElementById('browserInput').value.trim(),out=document.getElementById('browserStatus');
  if(!raw){out.textContent='Enter a URL or search terms.';return}
  let url;
- try{if(/^https?:\\/\\//i.test(raw)){url=new URL(raw);if(url.username||url.password)throw Error('Invalid URL')}else if(/^[a-z][a-z0-9+.-]*:/i.test(raw)){throw Error('Only HTTP(S) URLs are allowed')}else{url=new URL('https://www.google.com/search');url.searchParams.set('q',raw)}
+ try{if(raw.toLowerCase().startsWith('https://')||raw.toLowerCase().startsWith('http://')){url=new URL(raw);if(url.username||url.password)throw Error('Invalid URL')}else if(/^[a-z][a-z0-9+.-]*:/i.test(raw)){throw Error('Only HTTP(S) URLs are allowed')}else{url=new URL('https://www.google.com/search');url.searchParams.set('q',raw)}
  if(!['https:','http:'].includes(url.protocol))throw Error('Invalid URL');
  window.open(url.href,'_blank','noopener,noreferrer');out.textContent='Requested new tab: '+url.hostname;
  }catch(e){out.textContent=e.message}
