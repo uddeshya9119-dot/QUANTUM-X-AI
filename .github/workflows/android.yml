@@ -24,7 +24,7 @@ jobs:
       - name: Prepare App
         run: |
           mkdir -p www assets
-          cp index.html www/index.html
+          cp index.html www/index.html\n          cp calling.html www/calling.html\n          cp calling.js www/calling.js
           cp um-ai-icon.png assets/icon.png
       - name: Add Android Platform
         run: npx cap add android
