@@ -286,3 +286,32 @@ async def chat(data: ChatRequest):
             "errors": errors
         }
     )
+
+# Collaborative drafting: no browser, shell or external side effects.
+class TeamRequest(BaseModel):
+    goal: str
+
+@app.post("/team")
+async def team(data: TeamRequest):
+    goal = data.goal.strip()
+    if not goal or len(goal) > 6000:
+        raise HTTPException(status_code=400, detail="Enter a goal under 6000 characters")
+    providers = [("Groq", GROQ_KEY, ask_groq), ("Gemini", GEMINI_KEY, ask_gemini)]
+    async with httpx.AsyncClient(timeout=90) as client:
+        async def run_role(role, context):
+            prompt = ("You are the " + role + " for UM AI. Reply in the user's language. "
+                      "Do not claim to browse, run code, or verify sources. "
+                      "Flag uncertainty. Goal and prior drafts follow:\n" + context)
+            for name, key, handler in providers:
+                if key:
+                    try:
+                        answer = await handler(client, prompt)
+                        if answer:
+                            return answer
+                    except Exception:
+                        continue
+            raise HTTPException(status_code=503, detail="No AI provider available")
+        plan = await run_role("research planner: outline questions and sources to consult", goal)
+        draft = await run_role("writer and coding assistant: draft the solution or code, do not execute", goal + "\\nPlan: " + plan)
+        review = await run_role("reviewer: identify errors, missing evidence and suggested fixes", goal + "\\nDraft: " + draft)
+        return {"plan": plan, "draft": draft, "review": review}
