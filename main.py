@@ -287,8 +287,8 @@ async def chat(data: ChatRequest):
                     raise ValueError("Empty response")
                 return {"status": "success", "type": "text",
                         "assistant": "UM AI", "provider": name, "answer": answer}
-            except Exception:
-                errors.append(name + " unavailable")
+            except Exception as error:
+                errors.append(name + ": " + str(error)[:220])
 
         for name, key_env, url, model_env in EXTRA_PROVIDERS:
             key = os.getenv(key_env, "")
@@ -306,8 +306,8 @@ async def chat(data: ChatRequest):
                     raise ValueError("Empty response")
                 return {"status": "success", "type": "text", "assistant": "UM AI",
                         "provider": name, "answer": answer}
-            except Exception:
-                errors.append(name + " unavailable")
+            except Exception as error:
+                errors.append(name + ": " + str(error)[:220])
 
     raise HTTPException(
         status_code=503,
