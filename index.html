@@ -673,3 +673,41 @@ if(SpeechRecognition){
  handsFreeToggle.textContent="Hands-free unsupported";
 }
 
+
+</script>
+<script>
+/* Independent fallback sender for the mobile chat UI */
+(function(){
+ function boot(){
+  var form=document.getElementById("chatForm"),input=document.getElementById("message"),send=document.getElementById("send"),messages=document.getElementById("messages"),status=document.getElementById("status");
+  if(!form||!input||!send||!messages||form.dataset.rescueBound==="1")return;
+  form.dataset.rescueBound="1";
+  function bubble(value,kind){
+   var welcome=messages.querySelector(".welcome");if(welcome)welcome.remove();
+   var el=document.createElement("div");el.className="msg "+kind;el.textContent=value;
+   el.style.cssText="display:block;visibility:visible;opacity:1;min-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;";
+   messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el;
+  }
+  form.addEventListener("submit",async function(ev){
+   ev.preventDefault();ev.stopImmediatePropagation();
+   var question=(input.value||"").trim();if(!question){status.textContent="पहले मैसेज लिखें।";return;}
+   if(form.dataset.sending==="1")return;form.dataset.sending="1";
+   bubble(question,"user");input.value="";send.disabled=true;send.textContent="Wait...";
+   status.textContent="UM AI सोच रहा है...";var pending=bubble("UM AI जवाब तैयार कर रहा है...","ai");
+   try{
+    var response=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:question})});
+    var raw=await response.text(),data;try{data=JSON.parse(raw);}catch(e){throw new Error("Server जवाब पढ़ा नहीं गया (HTTP "+response.status+").");}
+    if(!response.ok){var d=data.detail;if(d&&typeof d==="object")throw new Error((d.message||"AI सेवा उपलब्ध नहीं")+(d.errors&&d.errors.length?" — "+d.errors.join("; "):""));throw new Error(d||"HTTP "+response.status);}
+    pending.remove();
+    if(data.type==="image"&&data.image_base64){var holder=bubble(data.answer||"इमेज तैयार है","ai");var img=document.createElement("img");img.src="data:"+(data.mime_type||"image/png")+";base64,"+data.image_base64;img.alt="UM AI image";img.style.cssText="display:block;max-width:100%;border-radius:12px;margin-top:8px";holder.appendChild(img);}
+    else bubble(data.answer||"AI से खाली जवाब मिला।","ai");
+    status.textContent="UM AI Online";
+   }catch(error){pending.textContent="समस्या: "+(error.message||"मैसेज भेजा नहीं जा सका");status.textContent="Connection problem";}
+   finally{form.dataset.sending="0";send.disabled=false;send.textContent="Send ➤";messages.scrollTop=messages.scrollHeight;input.focus();}
+  },true);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
+</script>
+</body>
+</html>
