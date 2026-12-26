@@ -1,0 +1,90 @@
+(() => {
+ "use strict";
+ function initChat(){
+  const form=document.getElementById("chatForm");
+  const input=document.getElementById("message");
+  const send=document.getElementById("send");
+  const messages=document.getElementById("messages");
+  const status=document.getElementById("status");
+  if(!form||!input||!send||!messages||form.dataset.chatReady==="1") return;
+  form.dataset.chatReady="1";
+  let sending=false;
+  function addBubble(text,kind){
+   const welcome=messages.querySelector(".welcome");
+   if(welcome) welcome.remove();
+   const el=document.createElement("div");
+   el.className="msg "+kind;
+   el.textContent=text;
+   el.style.display="block";
+   el.style.visibility="visible";
+   el.style.opacity="1";
+   messages.appendChild(el);
+   messages.scrollTop=messages.scrollHeight;
+   return el;
+  }
+  async function submitMessage(event){
+   if(event) event.preventDefault();
+   if(sending) return;
+   const question=(input.value||"").trim();
+   if(!question){status.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
+   sending=true;
+   const userBubble=addBubble(question,"user");
+   input.value="";
+   send.disabled=true;
+   send.textContent="Wait...";
+   status.textContent="UM AI सोच रहा है...";
+   const pending=addBubble("✨ UM AI जवाब तैयार कर रहा है...","ai");
+   try{
+    const response=await fetch("/chat",{
+     method:"POST",
+     headers:{"Content-Type":"application/json","Accept":"application/json"},
+     body:JSON.stringify({message:question})
+    });
+    const raw=await response.text();
+    let data;
+    try{data=JSON.parse(raw);}catch(_){throw new Error("Server ने पढ़ने योग्य जवाब नहीं दिया (HTTP "+response.status+").");}
+    if(!response.ok){
+     const detail=data.detail;
+     if(detail&&typeof detail==="object"){
+      const errors=Array.isArray(detail.errors)?detail.errors.join("; "):"";
+      throw new Error((detail.message||"AI सेवा उपलब्ध नहीं")+(errors?" — "+errors:""));
+     }
+     throw new Error(String(detail||"HTTP "+response.status));
+    }
+    pending.remove();
+    if(data.type==="image"&&data.image_base64){
+     const caption=addBubble(data.answer||"आपकी इमेज तैयार है।","ai");
+     const img=document.createElement("img");
+     img.src="data:"+(data.mime_type||"image/png")+";base64,"+data.image_base64;
+     img.alt="UM AI generated image";
+     caption.appendChild(img);
+    }else{
+     addBubble(data.answer||"AI से खाली जवाब मिला।","ai");
+    }
+    status.textContent="● UM AI Online";
+   }catch(error){
+    pending.textContent="समस्या: "+(error.message||"मैसेज भेजा नहीं जा सका");
+    status.textContent="मैसेज भेजने में समस्या";
+   }finally{
+    sending=false;
+    send.disabled=false;
+    send.textContent="Send ➤";
+    messages.scrollTop=messages.scrollHeight;
+    input.focus();
+   }
+  }
+  form.addEventListener("submit",submitMessage);
+  input.addEventListener("keydown",event=>{
+   if(event.key==="Enter"&&!event.shiftKey){
+    event.preventDefault();
+    if(form.requestSubmit) form.requestSubmit();
+    else submitMessage(event);
+   }
+  });
+  send.addEventListener("click",event=>{
+   if(event.detail===0) submitMessage(event);
+  });
+ }
+ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",initChat,{once:true});
+ else initChat();
+})();
