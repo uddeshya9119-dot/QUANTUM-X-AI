@@ -64,6 +64,12 @@ async def home():
 async def task_workspace():
     return FileResponse("tasks.html", media_type="text/html")
 
+@app.get("/chat.js")
+async def chat_script():
+    # Serve the isolated chat client script; without this route FastAPI returns 404.
+    return FileResponse(Path(__file__).resolve().parent / "chat.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/avatar.svg")
 async def assistant_avatar():
     return FileResponse(Path(__file__).resolve().parent / "avatar.svg", media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
