@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b20"><title>UM AI · Calling Assistant</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(circle at top,#17265a,#080b20 65%);color:#fff;font-family:Arial,sans-serif;padding:18px}
+main{max-width:520px;margin:0 auto}header{display:flex;align-items:center;gap:12px;padding:10px 0 20px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#00d9ff,#7544ff);display:grid;place-items:center;font-weight:bold;font-size:20px}h1{font-size:24px;margin:0}header small{color:#70e7d4}
+a{color:#8feaff}.panel{background:#121d40;border:1px solid #3a518d;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0004}.robot{width:86px;height:86px;border-radius:50%;border:2px solid #55dcff;display:block;margin:0 auto 12px}.center{text-align:center}p{line-height:1.55;color:#c5d2f5}.field{display:block;width:100%;padding:15px;border:1px solid #52689d;border-radius:12px;background:#0b1532;color:white;font-size:18px;margin:12px 0}button{border:0;border-radius:13px;padding:14px 17px;font-size:15px;font-weight:bold;color:#fff;background:linear-gradient(135deg,#00bce9,#6746ed);cursor:pointer}button.secondary{background:#283b6c;border:1px solid #52689d}button:disabled{opacity:.45}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1}.note{font-size:13px;color:#ffdc91;background:#392f20;border:1px solid #806a39;padding:12px;border-radius:12px}.status{font-size:13px;color:#8feaff;min-height:22px;margin-top:12px}.small{font-size:12px;color:#a9b8df}
+</style></head>
+<body><main>
+<header><div class="logo">UM</div><div><h1>UM AI Calling Assistant</h1><small>Voice command · Your SIM</small></div></header>
+<div class="panel center"><img class="robot" src="/avatar.svg" alt="UM AI assistant"><h2>किसे कॉल करना है?</h2><p>माइक दबाकर बोलें: “इस नंबर पर कॉल करो, 9876543210” या नीचे नंबर लिखें।</p></div>
+<div class="panel">
+<label for="phone">मोबाइल नंबर</label>
+<input class="field" id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10 अंकों का मोबाइल नंबर" maxlength="16">
+<div class="actions"><button id="mic" class="secondary" type="button">🎙️ बोलकर नंबर बताएं</button><button id="dial" type="button">📞 SIM से कॉल करें</button></div>
+<div class="status" id="status" role="status">UM AI तैयार है।</div>
+</div>
+<div class="panel">
+<strong>कॉल के दौरान AI की स्थिति</strong>
+<p>यह शुरुआती calling module नंबर पहचानकर आपके फोन का SIM dialer खोलता है। अभी AI कॉल के अंदर सामने वाले की आवाज़ सुनकर अपने-आप जवाब नहीं दे सकता। इसके लिए अलग native Android call-audio integration चाहिए; Android सामान्य ऐप्स को cellular call का दोनों तरफ का audio access नहीं देता।</p>
+<div class="note">कॉल बटन दबाने पर फोन का dialer खुलेगा। कॉल शुरू करने से पहले नंबर जाँचें और फोन में पुष्टि करें। आपके SIM/operator के सामान्य call charges लागू हो सकते हैं।</div>
+</div>
+<p class="small"><a href="/">← UM AI चैट पर वापस जाएँ</a></p>
+</main><script src="/calling.js" defer></script></body></html>
