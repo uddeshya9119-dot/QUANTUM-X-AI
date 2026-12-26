@@ -1,0 +1,7 @@
+(()=>{"use strict";
+const phone=document.getElementById("phone"),status=document.getElementById("status"),mic=document.getElementById("mic"),dial=document.getElementById("dial");
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function extractNumber(s){let digits=(s.match(/[+]?\d[\d\s().-]{8,}\d/g)||[]).join("");digits=digits.replace(/\D/g,"");if(digits.length>10&&digits.startsWith("91"))digits=digits.slice(-10);return digits;}
+if(SR){mic.addEventListener("click",()=>{const r=new SR();r.lang="hi-IN";r.continuous=false;r.interimResults=false;status.textContent="सुन रहा हूँ… मोबाइल नंबर बोलें।";mic.disabled=true;r.onresult=e=>{const said=e.results[0][0].transcript||"";const n=extractNumber(said);if(n.length===10){phone.value=n;status.textContent="नंबर पहचान लिया: "+n+"। अब SIM से कॉल करें दबाएँ।";}else{status.textContent="नंबर साफ़ नहीं समझ आया। कृपया 10 अंकों का नंबर दोबारा बोलें।";}};r.onerror=e=>status.textContent="माइक समस्या: "+e.error;r.onend=()=>mic.disabled=false;try{r.start()}catch(e){mic.disabled=false;status.textContent="माइक शुरू नहीं हुआ।";}});}else{mic.disabled=true;status.textContent="इस ब्राउज़र में speech recognition उपलब्ध नहीं है।";}
+dial.addEventListener("click",()=>{const n=phone.value.replace(/\D/g,"");if(n.length!==10){status.textContent="कृपया सही 10 अंकों का भारतीय मोबाइल नंबर डालें।";return;}status.textContent="फोन का SIM dialer खोला जा रहा है…";window.location.href="tel:+91"+n;});
+})();
