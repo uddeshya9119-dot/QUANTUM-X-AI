@@ -84,4 +84,12 @@ $('autoStart').onclick=async()=>{
  $('autoStatus').textContent=autoStop?'Stopped.':'Finished.';
  }finally{autoRunning=false;$('autoStart').disabled=false}
 };
+</script><section><h2>Background drafts</h2><p>Requires a deployed worker and persistent database. Runs approved draft steps after this page closes. Enter the owner token for this session only.</p><label>Worker token <input id="bgToken" type="password" autocomplete="off"></label><button id="bgStart">Approve and queue current steps</button><label>Job ID <input id="bgId"></label><button id="bgCheck">Check job</button><button id="bgStop">Stop job</button><pre id="bgOut" aria-live="polite"></pre></section>
+<script>
+const bgApi='https://quantum-x-ai.onrender.com/background/tasks';
+async function bgCall(path,method='GET',body){const token=$('bgToken').value;if(!token)throw Error('Enter worker token');const r=await fetch(bgApi+path,{method,headers:{'X-Worker-Token':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Request failed: '+r.status);return r.json()}
+$('bgStart').onclick=async()=>{try{if(!task||task.pos>=task.steps.length)throw Error('Create a task first');if(!confirm('Queue remaining steps as AI drafts? This uses provider quota.'))return;const d=await bgCall('','POST',{steps:task.steps.slice(task.pos).map(s=>task.goal+' — '+s)});$('bgId').value=d.id;localStorage.setItem('um_bg_id',d.id);$('bgOut').textContent='Queued. Save job ID: '+d.id}catch(e){$('bgOut').textContent=e.message}};
+try{$('bgId').value=localStorage.getItem('um_bg_id')||''}catch(e){}
+$('bgCheck').onclick=async()=>{try{const id=$('bgId').value.trim();if(!id)throw Error('Enter job ID');const d=await bgCall('/'+encodeURIComponent(id));$('bgOut').textContent=d.status+' ('+d.pos+'/'+d.steps.length+')\n'+d.results.join('\n\n')}catch(e){$('bgOut').textContent=e.message}};
+$('bgStop').onclick=async()=>{try{const id=$('bgId').value.trim();if(!id||!confirm('Stop this job?'))return;const d=await bgCall('/'+encodeURIComponent(id)+'/stop','POST');$('bgOut').textContent=d.stopped?'Stopped':'Already finished or stopped'}catch(e){$('bgOut').textContent=e.message}};
 </script></html>
