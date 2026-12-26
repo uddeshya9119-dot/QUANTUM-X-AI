@@ -4,8 +4,10 @@
 <section><label>Task goal<textarea id="goal" placeholder="Research a topic"></textarea></label><label>Steps (one per line)<textarea id="steps" rows="5" placeholder="Find sources&#10;Review sources&#10;Write report"></textarea></label><button id="save">Create task</button></section>
 <section><h2>Current task</h2><pre id="view"></pre><button id="advance">Approve and mark step done</button><button id="retry">Mark failed</button><button id="reset">Clear task</button></section>
 <section><h2>Memory</h2><textarea id="memory" placeholder="Preference to remember"></textarea><button id="remember">Save locally</button><button id="forget">Delete memory</button><p id="notice"></p></section>
+<section><h2>AI Team</h2><p>Planner, writer and reviewer (no live browsing or code execution).</p><button id="team">Run team</button><pre id="teamout"></pre></section>
 <script>
 const $=id=>document.getElementById(id);
+$('team').onclick=async()=>{const goal=$('goal').value.trim();if(!goal)return;$('team').disabled=true;$('teamout').textContent='Working…';try{const r=await fetch('https://quantum-x-ai.onrender.com/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal})});if(!r.ok)throw Error('Team unavailable');const d=await r.json();$('teamout').textContent='Plan: '+d.plan+'\\nDraft: '+d.draft+'\\nReview: '+d.review;}catch(e){$('teamout').textContent=e.message;}finally{$('team').disabled=false;}};
 let task=null;try{task=JSON.parse(localStorage.getItem('um_task')); $('memory').value=localStorage.getItem('um_memory')||''}catch(e){}
 function render(){ $('view').textContent=task?task.goal+'\nStatus: '+task.status+'\n'+task.steps.map((s,i)=>(i<task.pos?'✓ ':i===task.pos?'→ ':'○ ')+s).join('\n'):'No task'; $('advance').disabled=!task||task.pos>=task.steps.length; $('retry').disabled=!task||task.pos>=task.steps.length; }
 function persist(){try{localStorage.setItem('um_task',JSON.stringify(task));render()}catch(e){$('notice').textContent='Storage unavailable'}}
