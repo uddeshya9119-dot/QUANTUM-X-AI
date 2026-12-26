@@ -7,6 +7,7 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import java.util.ArrayList;
 import java.util.Locale;
 import com.getcapacitor.JSObject;
@@ -27,7 +28,7 @@ public class CallingPlugin extends Plugin {
  private boolean listening=false;
  @Override public void load() {
   audio=(AudioManager)getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
-  tts=new TextToSpeech(getContext(), status->{ if(status==TextToSpeech.SUCCESS) tts.setLanguage(new Locale("hi","IN")); });
+  tts=new TextToSpeech(getContext(), status->{ if(status==TextToSpeech.SUCCESS) { tts.setLanguage(new Locale("hi","IN")); tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){ public void onStart(String id){} public void onDone(String id){notifyListeners("speechDone",new JSObject());} public void onError(String id){notifyListeners("speechDone",new JSObject());} }); } });
  }
  @PluginMethod public void requestCallingPermissions(PluginCall call) {
   if(hasPermission("calling")) { call.resolve(); return; }
