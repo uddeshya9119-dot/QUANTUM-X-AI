@@ -3,6 +3,7 @@ import base64
 import httpx
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -56,13 +57,15 @@ class ChatRequest(BaseModel):
 
 @app.get("/")
 async def home():
-    return {
-        "status": "online",
-        "name": "UM AI",
-        "version": "7.0",
-        "primary": "Groq",
-        "image_generator": "Cloudflare FLUX"
-    }
+    return FileResponse("index.html", media_type="text/html")
+
+@app.get("/tasks")
+async def task_workspace():
+    return FileResponse("tasks.html", media_type="text/html")
+
+@app.get("/avatar.svg")
+async def assistant_avatar():
+    return FileResponse("avatar.svg", media_type="image/svg+xml")
 
 
 @app.get("/health")
