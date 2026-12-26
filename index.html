@@ -310,7 +310,12 @@ function speak(text){
  const utterance=new SpeechSynthesisUtterance(text);
 
  utterance.lang=/[\u0900-\u097F]/.test(text)?"hi-IN":"en-US";
- utterance.rate=1.05;
+ utterance.rate=1.0;
+ const voices=speechSynthesis.getVoices();
+ const lang=utterance.lang.slice(0,2);
+ const matching=voices.filter(v=>v.lang.toLowerCase().startsWith(lang));
+ const preferred=matching.find(v=>/female|samantha|zira|heera|swara|aditi|neerja/i.test(v.name));
+ if(preferred || matching[0])utterance.voice=preferred || matching[0];
 
  const panel=document.getElementById("assistantPanel");
  utterance.onstart=()=>{panel.classList.add("speaking");document.getElementById("assistantState").textContent="Speaking";};
@@ -614,7 +619,7 @@ if(SpeechRecognition){
 
  recognition=new SpeechRecognition();
 
- recognition.lang="hi-IN";
+ recognition.lang=(navigator.language||"hi-IN").startsWith("en")?"en-IN":"hi-IN";
  recognition.continuous=false;
  recognition.interimResults=false;
 
