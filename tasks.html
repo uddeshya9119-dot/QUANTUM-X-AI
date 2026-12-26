@@ -46,4 +46,15 @@ document.getElementById('browserOpen').onclick=()=>{
 <script>
 $('backup').onclick=()=>{const data={version:1,task,memory:$('memory').value};const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='um-ai-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('restore').onchange=async e=>{const file=e.target.files[0],out=$('backupStatus');if(!file)return;try{if(file.size>1000000)throw Error('Backup too large');const d=JSON.parse(await file.text());if(d.version!==1||typeof d.memory!=='string'||d.memory.length>20000)throw Error('Invalid backup');const t=d.task;if(t!==null&&(!t||typeof t.goal!=='string'||!Array.isArray(t.steps)||!t.steps.every(x=>typeof x==='string')||!Number.isInteger(t.pos)||t.pos<0||t.pos>t.steps.length||typeof t.status!=='string'||(t.results&&!Array.isArray(t.results))))throw Error('Invalid task');if(!confirm('Replace the current task and saved preferences?'))return;task=t;if(task&&task.status==='Running')task.status='Interrupted — retry current step';$('memory').value=d.memory;localStorage.setItem('um_memory',d.memory);persist();out.textContent='Backup restored.';}catch(err){out.textContent=err.message}finally{e.target.value=''}};
+</script><section><h2>Expression runner</h2><p>Run arithmetic expressions only (numbers, +, -, *, / and parentheses). No Python or JavaScript execution.</p><input id="expr" placeholder="(12 + 3) * 2"><button id="runExpr">Run expression</button><pre id="exprOut" aria-live="polite"></pre></section>
+<script>
+function arithmetic(s){
+ if(s.length>200)throw Error('Expression too long');
+ const t=s.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+*/-]|\S/g)||[];let i=0;
+ function atom(){const v=t[i++];if(v==='('){const n=sum();if(t[i++]!==')')throw Error('Missing )');return n}if(v==='-')return -atom();if(v==='+')return atom();if(!v||! /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(v))throw Error('Invalid number');return Number(v)}
+ function product(){let n=atom();while(t[i]==='*'||t[i]==='/'){const op=t[i++],b=atom();n=op==='*'?n*b:n/b}return n}
+ function sum(){let n=product();while(t[i]==='+'||t[i]==='-'){const op=t[i++],b=product();n=op==='+'?n+b:n-b}return n}
+ const n=sum();if(i!==t.length||!Number.isFinite(n))throw Error('Invalid expression or result');return n
+}
+$('runExpr').onclick=()=>{try{$('exprOut').textContent=String(arithmetic($('expr').value))}catch(e){$('exprOut').textContent=e.message}};
 </script></html>
