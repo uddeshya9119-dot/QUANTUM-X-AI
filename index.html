@@ -194,7 +194,13 @@ button:disabled{opacity:.5}
  #send{padding:0 12px}
 }
 </style>
-</head>
+<style>
+#assistantPanel{position:relative;overflow:hidden}
+#assistantPanel img{transition:transform .3s,box-shadow .3s}
+#assistantPanel.speaking img{animation:avatarTalk .65s ease-in-out infinite alternate}
+@keyframes avatarTalk{from{transform:scale(1);box-shadow:0 0 12px #487bff}to{transform:scale(1.06);box-shadow:0 0 26px #a078ff}}
+@media(prefers-reduced-motion:reduce){#assistantPanel img{animation:none!important;transition:none}}
+</style></head>
 
 <body>
 
