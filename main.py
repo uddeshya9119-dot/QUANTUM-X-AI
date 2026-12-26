@@ -4,6 +4,7 @@ import httpx
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -65,7 +66,7 @@ async def task_workspace():
 
 @app.get("/avatar.svg")
 async def assistant_avatar():
-    return FileResponse("avatar.svg", media_type="image/svg+xml")
+    return FileResponse(Path(__file__).resolve().parent / "avatar.svg", media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
 
 
