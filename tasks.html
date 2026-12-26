@@ -58,4 +58,24 @@ function arithmetic(s){
  const n=sum();if(i!==t.length||!Number.isFinite(n))throw Error('Invalid expression or result');return n
 }
 $('runExpr').onclick=()=>{try{$('exprOut').textContent=String(arithmetic($('expr').value))}catch(e){$('exprOut').textContent=e.message}};
+</script><section><h2>Auto-run approved draft steps</h2><p>Runs remaining steps in this task while this page is open. Stops on errors, completion, or your request. No external actions.</p><button id="autoStart">Approve all remaining drafts &amp; run</button><button id="autoStop">Stop after current step</button><p id="autoStatus" aria-live="polite"></p></section>
+<script>
+let autoRunning=false,autoStop=false;
+$('autoStop').onclick=()=>{autoStop=true;$('autoStatus').textContent='Stopping after current step.'};
+$('autoStart').onclick=async()=>{
+ if(autoRunning||!task||task.pos>=task.steps.length)return;
+ if(!confirm('Approve all remaining AI draft steps? This may use API quota.'))return;
+ autoRunning=true;autoStop=false;$('autoStart').disabled=true;
+ const current=task;
+ try{
+ while(!autoStop&&task===current&&current.pos<current.steps.length){
+ const before=current.pos;
+ $('autoStatus').textContent='Running step '+(before+1);
+ $('advance').click();
+ while(task===current&&current.status==='Running')await new Promise(r=>setTimeout(r,300));
+ if(task!==current||current.pos===before){$('autoStatus').textContent='Stopped; review task status.';return}
+ }
+ $('autoStatus').textContent=autoStop?'Stopped.':'Finished.';
+ }finally{autoRunning=false;$('autoStart').disabled=false}
+};
 </script></html>
