@@ -5,7 +5,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080b20">
-<title>UM AI - Your Personal AI</title>
+<title>UMAI - Your Personal AI</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="/um-ai-icon.png">
 
 <style>
 *{box-sizing:border-box}
@@ -207,20 +212,20 @@ button:disabled{opacity:.5}
 <header>
  <div class="logo">UM</div>
  <div>
-  <h2>UM AI</h2>
+  <h2>UMAI</h2>
   <small>● Your Personal AI Assistant</small>
  </div>
 </header>
 
 <nav style="padding:8px 16px;background:#172044"><a style="color:#8feaff" href="tasks.html">Task workspace · Memory</a></nav>
 <section id="assistantPanel">
- <img src="/avatar.svg?v=3" alt="UM AI female android illustration">
- <div><strong>UM AI · Assistant</strong><br><small id="assistantState">Ready to chat</small></div>
+ <img src="/avatar.svg?v=3" alt="UMAI female android illustration">
+ <div><strong>UMAI · Assistant</strong><br><small id="assistantState">Ready to chat</small></div>
 </section>
 <div id="messages">
  <div class="welcome">
-  <img class="robot" src="/avatar.svg?v=3" alt="UM AI female assistant avatar">
-  <h1>UM AI</h1>
+  <img class="robot" src="/avatar.svg?v=3" alt="UMAI female assistant avatar">
+  <h1>UMAI</h1>
   <p>नमस्ते! मैं आपका स्मार्ट AI Assistant हूँ।<br>
   मुझसे सवाल पूछिए या कोई तस्वीर बनवाइए।</p>
   <p>✨ Chat · Image · Voice</p>
@@ -238,12 +243,12 @@ button:disabled{opacity:.5}
  <form id="chatForm">
   <button type="button" id="mic">🎙️</button>
   <input id="message"
-   placeholder="UM AI से कुछ पूछें..."
+   placeholder="UMAI से कुछ पूछें..."
    autocomplete="off" required>
   <button id="send" type="submit">Send ➤</button>
  </form>
 
- <div class="status" id="status">UM AI तैयार है</div>
+ <div class="status" id="status">UMAI तैयार है</div>
 
 </footer>
 
@@ -356,8 +361,8 @@ document.getElementById("clear").onclick=()=>{
 
  messages.innerHTML=`
  <div class="welcome">
- <img class="robot" src="/avatar.svg?v=3" alt="UM AI female assistant avatar">
- <h1>UM AI</h1>
+ <img class="robot" src="/avatar.svg?v=3" alt="UMAI female assistant avatar">
+ <h1>UMAI</h1>
  <p>नमस्ते! मुझसे कुछ भी पूछिए।<br>
  Chat · Image · Voice</p>
  </div>`;
@@ -410,7 +415,7 @@ downloadImage.onclick=async()=>{
    currentMime.includes("jpeg")?"jpg":
    currentMime.includes("webp")?"webp":"png";
 
-  const filename="UM-AI-Image."+extension;
+  const filename="UMAI-Image."+extension;
 
   const response=await fetch(currentImage);
 
@@ -448,7 +453,7 @@ downloadImage.onclick=async()=>{
 
    link.href=currentImage;
    link.target="_blank";
-   link.download="UM-AI-Image.png";
+   link.download="UMAI-Image.png";
 
    document.body.appendChild(link);
    link.click();
@@ -504,7 +509,7 @@ function showImage(data){
  img.src="data:"+(data.mime_type || "image/png")+
  ";base64,"+data.image_base64;
 
- img.alt="UM AI generated image";
+ img.alt="UMAI generated image";
 
  img.onclick=()=>openImage(data);
 
@@ -533,7 +538,7 @@ function setHandsFree(enabled){
  handsFreeToggle.textContent=enabled?"🎧 Hands-free ON":"🎧 Hands-free OFF";
  handsFreeToggle.classList.toggle("active",enabled);
  if(enabled){
-  statusText.textContent='Hands-free चालू — "Hey UM AI" बोलें';
+  statusText.textContent='Hands-free चालू — "Hey UMAI" बोलें';
   try{recognition.start()}catch(e){statusText.textContent="माइक शुरू नहीं हुआ। दोबारा Hands-free दबाएँ।"}
  }else{
   clearTimeout(restartTimer);
@@ -550,14 +555,14 @@ if(SpeechRecognition){
  recognition.maxAlternatives=1;
  recognition.onstart=()=>{
   mic.classList.add("listening");
-  if(handsFree) statusText.textContent='सुन रहा हूँ — "Hey UM AI" कहें';
+  if(handsFree) statusText.textContent='सुन रहा हूँ — "Hey UMAI" कहें';
   else statusText.textContent="🎙️ सुन रहा हूँ...";
  };
  recognition.onresult=(event)=>{
   const heard=(event.results[event.results.length-1][0].transcript||"").trim();
   if(handsFree){
    const match=heard.match(wakePattern);
-   if(!match){statusText.textContent='Wake word सुनने की प्रतीक्षा — "Hey UM AI"';return;}
+   if(!match){statusText.textContent='Wake word सुनने की प्रतीक्षा — "Hey UMAI"';return;}
    const question=heard.slice(match[0].length).trim();
    if(!question){
     speak("जी, बोलिए। मैं सुन रही हूँ।");
@@ -577,7 +582,7 @@ if(SpeechRecognition){
    handsFreeToggle.classList.remove("active");
    statusText.textContent="माइक अनुमति दें और Hands-free फिर चालू करें।";
   }else if(handsFree){
-   statusText.textContent='फिर सुनने की कोशिश — "Hey UM AI" कहें';
+   statusText.textContent='फिर सुनने की कोशिश — "Hey UMAI" कहें';
   }else statusText.textContent="माइक में समस्या। अनुमति जाँचें।";
  };
  recognition.onend=()=>{
@@ -585,7 +590,7 @@ if(SpeechRecognition){
   if(handsFree) scheduleHandsFreeRestart();
  };
  mic.onclick=()=>{
-  if(handsFree){statusText.textContent='Hands-free चालू है — "Hey UM AI" बोलें';return;}
+  if(handsFree){statusText.textContent='Hands-free चालू है — "Hey UMAI" बोलें';return;}
   try{recognition.start()}catch(e){statusText.textContent="माइक पहले से चालू है।"}
  };
  handsFreeToggle.onclick=()=>setHandsFree(!handsFree);
@@ -597,6 +602,7 @@ if(SpeechRecognition){
 
 
 </script>
-<script src="/chat.js?v=5" defer></script>
+<script src="/chat.js?v=6" defer></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
 </body>
 </html>

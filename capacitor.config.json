@@ -1,7 +1,6 @@
-
 {
-  "appId": "com.um.ai",
-  "appName": "UM AI",
+  "appId": "com.umai.assistant",
+  "appName": "UMAI",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
