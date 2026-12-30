@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="UM AI", version="7.0")
 
@@ -54,6 +54,7 @@ EXTRA_PROVIDERS = [
 
 class ChatRequest(BaseModel):
     message: str
+    history: list[dict] = Field(default_factory=list)
 
 
 @app.get("/")
@@ -177,21 +178,15 @@ async def generate_image(client, prompt):
     }
 
 
-async def ask_groq(client, message):
+async def ask_groq(client, message, history=None):
     if not GROQ_KEY:
         raise Exception("Groq API key missing")
 
     payload = {
         "model": "openai/gpt-oss-20b",
         "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are UM AI, a helpful and fast AI assistant. "
-                    "Reply in the user's language. "
-                    "Keep answers clear and useful."
-                )
-            },
+            {"role": "system", "content": "You are UMAI, a helpful AI assistant. Reply in the user's language. Use the supplied conversation history for context. Be honest about limitations and never claim an external action was completed unless verified."},
+            *(history or []),
             {"role": "user", "content": message}
         ],
         "max_completion_tokens": 1024,
@@ -216,15 +211,15 @@ async def ask_groq(client, message):
     return response.json()["choices"][0]["message"]["content"]
 
 
-async def ask_gemini(client, message):
+async def ask_gemini(client, message, history=None):
     if not GEMINI_KEY:
         raise Exception("Gemini API key missing")
 
     payload = {
-        "contents": [{
-            "role": "user",
-            "parts": [{"text": message}]
-        }],
+        "contents": [
+            *[{"role": ("model" if item.get("role") == "assistant" else "user"), "parts": [{"text": item.get("content", "")}]} for item in (history or [])],
+            {"role": "user", "parts": [{"text": message}]}
+        ],
         "systemInstruction": {
             "parts": [{
                 "text": (
@@ -266,6 +261,14 @@ async def chat(data: ChatRequest):
             detail="Message cannot be empty"
         )
 
+    history = []
+    for item in data.history[-12:]:
+        if not isinstance(item, dict):
+            continue
+        role, content = item.get("role"), item.get("content")
+        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+            history.append({"role": role, "content": content[:4000]})
+
     timeout = httpx.Timeout(120.0, connect=15.0)
 
     async with httpx.AsyncClient(timeout=timeout) as client:
@@ -288,7 +291,7 @@ async def chat(data: ChatRequest):
             if not key:
                 continue
             try:
-                answer = await handler(client, message)
+                answer = await handler(client, message, history)
                 if not answer:
                     raise ValueError("Empty response")
                 return {"status": "success", "type": "text",
@@ -304,8 +307,8 @@ async def chat(data: ChatRequest):
             try:
                 response = await client.post(url, headers={"Authorization": f"Bearer {key}"},
                     json={"model": model, "messages": [
-                        {"role": "system", "content": "You are UM AI. Reply in the user's language."},
-                        {"role": "user", "content": message}], "max_tokens": 1024})
+                        {"role": "system", "content": "You are UMAI. Reply in the user's language and use the conversation history. Be honest about actions."},
+                        *history, {"role": "user", "content": message}], "max_tokens": 1024})
                 response.raise_for_status()
                 answer = response.json()["choices"][0]["message"]["content"]
                 if not answer:
