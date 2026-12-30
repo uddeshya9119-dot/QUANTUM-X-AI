@@ -10,6 +10,16 @@
   form.dataset.chatReady="1";
   const API_BASE=(window.UMAI_API_BASE||"https://quantum-x-ai.onrender.com").replace(/\/$/,"");
   let sending=false;
+  const HISTORY_KEY="umai_conversation_v1";
+  let history=[];
+  try{
+   const saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+   if(Array.isArray(saved)) history=saved.filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").slice(-12);
+  }catch(_){history=[]}
+  function saveHistory(){
+   try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-12)))}catch(_){}
+  }
+  history.forEach(item=>addBubble(item.content,item.role==="user"?"user":"ai"));
   function addBubble(text,kind){
    const welcome=messages.querySelector(".welcome");
    if(welcome) welcome.remove();
@@ -39,7 +49,7 @@
     const response=await fetch(API_BASE+"/chat",{
      method:"POST",
      headers:{"Content-Type":"application/json","Accept":"application/json"},
-     body:JSON.stringify({message:question})
+     body:JSON.stringify({message:question,history:history.slice(-12)})
     });
     const raw=await response.text();
     let data;
@@ -60,7 +70,11 @@
      img.alt="UMAI generated image";
      caption.appendChild(img);
     }else{
-     addBubble(data.answer||"AI से खाली जवाब मिला।","ai");
+     const answer=data.answer||"AI से खाली जवाब मिला।";
+     addBubble(answer,"ai");
+     history.push({role:"user",content:question},{role:"assistant",content:answer});
+     history=history.slice(-12);
+     saveHistory();
     }
     status.textContent="● UMAI Online · "+(data.provider||"AI");
    }catch(error){
