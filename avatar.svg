@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#142a55"/><stop offset="1" stop-color="#532d83"/></linearGradient><linearGradient id="skin"><stop stop-color="#a46f68"/><stop offset=".5" stop-color="#f3c8b3"/><stop offset="1" stop-color="#c48d83"/></linearGradient></defs><rect width="200" height="200" fill="url(#bg)"/><path d="M36 150Q15 50 64 27Q110 0 151 40Q180 79 161 157Z" fill="#17172d"/><path d="M25 200Q32 157 79 151L80 125H120L121 151Q166 159 180 200" fill="#65718c"/><path d="M80 127H120V155Q100 174 80 155Z" fill="url(#skin)"/><path d="M51 71Q55 38 99 38Q145 40 150 73L143 111Q129 143 100 148Q71 141 57 111Z" fill="url(#skin)"/><path d="M44 80Q32 25 95 23Q151 20 157 79Q137 62 119 46Q91 74 44 80" fill="#202039"/><path d="M62 83Q76 75 89 82M111 82Q125 75 139 83" fill="none" stroke="#513e48" stroke-width="4"/><path d="M62 91Q76 80 90 92Q76 103 62 91M110 92Q124 80 138 91Q124 103 110 92" fill="#fff"/><g fill="#42c9f4" stroke="#193d65" stroke-width="2"><circle cx="77" cy="91" r="6"/><circle cx="123" cy="91" r="6"/></g><path d="M100 94L94 112L103 113" fill="none" stroke="#b47d76" stroke-width="2"/><path d="M83 123Q100 116 117 123Q100 136 83 123" fill="#a34f66"/><g fill="none" stroke="#51e5ff" stroke-width="2"><path d="M52 99L63 109L66 119L78 129M148 99L137 109L134 119L122 129"/><path d="M63 165L86 186L100 179L114 186L137 165"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">UMAI female android avatar</title><desc id="desc">A futuristic female AI assistant with violet eyes, dark hair, and a purple illuminated android suit.</desc>
+<defs>
+ <radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop stop-color="#34205d"/><stop offset=".58" stop-color="#171026"/><stop offset="1" stop-color="#08070e"/></radialGradient>
+ <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171326"/><stop offset=".48" stop-color="#3c2466"/><stop offset=".8" stop-color="#120f20"/><stop offset="1" stop-color="#090911"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8d7ca"/><stop offset=".55" stop-color="#d99e99"/><stop offset="1" stop-color="#986b78"/></linearGradient>
+ <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#555064"/><stop offset=".22" stop-color="#171521"/><stop offset=".6" stop-color="#090910"/><stop offset="1" stop-color="#383044"/></linearGradient>
+ <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0bfff"/><stop offset=".45" stop-color="#b14cff"/><stop offset="1" stop-color="#6736ff"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<rect width="512" height="512" rx="48" fill="url(#bg)"/>
+<ellipse cx="256" cy="250" rx="192" ry="205" fill="none" stroke="#8e42ff" stroke-width="5" opacity=".65" filter="url(#glow)"/>
+<ellipse cx="256" cy="256" rx="212" ry="222" fill="#8a36ff" opacity=".12" filter="url(#soft)"/>
+<path d="M65 512q10-110 91-142l55-22h90l56 22q80 31 91 142Z" fill="url(#armor)" stroke="#51405f" stroke-width="3"/>
+<path d="M174 375l82 67 82-67-20-36H194Z" fill="#0b0a13" stroke="#9a53ff" stroke-width="4"/>
+<path d="M194 342h124l-13 49q-50 43-98 0Z" fill="url(#skin)"/>
+<path d="M101 252Q67 66 213 35 358-1 411 143q35 95-5 216l-53 47-27-91H178l-29 92-52-56Z" fill="url(#hair)" stroke="#62408b" stroke-width="3"/>
+<path d="M157 174q9-92 99-96 91-5 112 78l-11 130q-18 93-101 112-80-22-99-111Z" fill="url(#skin)" stroke="#8d6076" stroke-width="2"/>
+<path d="M145 192q-22-114 71-149 105-38 155 65 17 34 7 88-30-47-75-68-65 49-158 64Z" fill="url(#hair)"/>
+<path d="M161 182q-16 87 4 146-49-29-54-112-6-117 85-158-43 58-35 124ZM354 166q45 65 20 160 55-44 43-143-12-102-99-132 58 53 36 115Z" fill="url(#hair)"/>
+<path d="M183 225q32-24 65 0-30 34-65 0ZM267 225q33-24 65 0-31 34-65 0Z" fill="#fff0ed"/>
+<ellipse cx="216" cy="226" rx="12" ry="13" fill="#7134d9"/><ellipse cx="300" cy="226" rx="12" ry="13" fill="#7134d9"/>
+<ellipse cx="216" cy="226" rx="5" ry="7" fill="#171023"/><ellipse cx="300" cy="226" rx="5" ry="7" fill="#171023"/>
+<circle cx="220" cy="221" r="3" fill="#fff"/><circle cx="304" cy="221" r="3" fill="#fff"/>
+<path d="M176 207q37-28 73-3M263 204q39-25 77 3" fill="none" stroke="#302039" stroke-width="8" stroke-linecap="round"/>
+<path d="M258 232l-12 47 18 5" fill="none" stroke="#b77f82" stroke-width="4" stroke-linecap="round"/>
+<path d="M222 307q35 24 70 0-34 43-70 0Z" fill="#a54f73"/><path d="M231 307q26 8 52 0" fill="none" stroke="#ffe0df" stroke-width="3" stroke-linecap="round"/>
+<path d="M145 228l-25 21 10 35 28-8M367 228l25 21-10 35-28-8" fill="#191426" stroke="#a34dff" stroke-width="5"/>
+<circle cx="129" cy="263" r="13" fill="#b64cff" filter="url(#glow)"/><circle cx="383" cy="263" r="13" fill="#b64cff" filter="url(#glow)"/>
+<path d="M103 512q21-82 93-102l60 47 60-47q73 20 93 102Z" fill="url(#armor)" stroke="#5c4b71" stroke-width="3"/>
+<path d="M196 410l60 47 60-47-18-23h-84Z" fill="#14111f" stroke="#a84cff" stroke-width="4"/>
+<path d="M170 435l-34 77M342 435l34 77M196 462l-15 50M316 462l15 50" stroke="#9c45ff" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M226 388l30 24 30-24" fill="none" stroke="#d18aff" stroke-width="5"/>
+<path d="M248 418h16l13 26-21 13-21-13Z" fill="url(#violet)" filter="url(#glow)"/>
+<path d="M91 512q19-41 44-56M421 512q-19-41-44-56" stroke="#8b42ff" stroke-width="4" fill="none" opacity=".8"/>
+</svg>
