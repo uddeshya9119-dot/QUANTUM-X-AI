@@ -92,4 +92,16 @@ $('bgStart').onclick=async()=>{try{if(!task||task.pos>=task.steps.length)throw E
 try{$('bgId').value=localStorage.getItem('um_bg_id')||''}catch(e){}
 $('bgCheck').onclick=async()=>{try{const id=$('bgId').value.trim();if(!id)throw Error('Enter job ID');const d=await bgCall('/'+encodeURIComponent(id));$('bgOut').textContent=d.status+' ('+d.pos+'/'+d.steps.length+')\n'+d.results.join('\n\n')}catch(e){$('bgOut').textContent=e.message}};
 $('bgStop').onclick=async()=>{try{const id=$('bgId').value.trim();if(!id||!confirm('Stop this job?'))return;const d=await bgCall('/'+encodeURIComponent(id)+'/stop','POST');$('bgOut').textContent=d.stopped?'Stopped':'Already finished or stopped'}catch(e){$('bgOut').textContent=e.message}};
-</script></html>
+</script><style id="umai-muse-inspired-theme">
+:root{color-scheme:dark;--bg:#0d0d12;--line:#302c3b;--text:#f5f2fb;--accent:#a78bfa}
+body{background:radial-gradient(ellipse at 50% -15%,#30204d 0%,#171321 35%,#0d0d12 75%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;max-width:860px;margin:0 auto;padding:22px}
+h1,h2{letter-spacing:-.3px}h1{font-size:clamp(28px,5vw,38px)}h2{font-size:20px}
+section{background:rgba(23,22,31,.92);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0002}
+p,label{color:#c9c3d4;line-height:1.55}
+button{background:linear-gradient(135deg,#a78bfa,#7452c6);color:#fff;border:1px solid #c4b5fd44;border-radius:12px;padding:10px 15px;margin:5px 4px 5px 0;cursor:pointer}
+button:disabled{opacity:.45}
+input,textarea,select{width:100%;background:#1c1a24;color:var(--text);border:1px solid #3a3546;border-radius:12px;padding:12px;margin:7px 0 12px;font:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #a78bfa22}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111018;border:1px solid #302c3b;border-radius:12px;padding:12px;color:#e8e1f5}
+a{color:#c4b5fd;text-decoration:none}a:hover{text-decoration:underline}
+</style></html>
