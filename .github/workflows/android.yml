@@ -1,57 +1,47 @@
-
-name: Build UM AI Android APK
+name: Build UMAI Android APK
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - umai-muse-upgrade
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
-      - name: Install Dependencies
+      - name: Install dependencies
         run: npm install
-
-      - name: Prepare App
+      - name: Prepare web app
         run: |
           mkdir -p www assets
-          cp index.html www/index.html
+          cp index.html chat.js tasks.html avatar.svg um-ai-icon.png manifest.json sw.js www/
           cp um-ai-icon.png assets/icon.png
-
-      - name: Add Android Platform
+      - name: Add Android platform
         run: npx cap add android
-
-      - name: Generate App Icon
+      - name: Generate app icon
         run: npx --yes @capacitor/assets generate --android
-
       - name: Sync Android
         run: npx cap sync android
-
-      - name: Build APK
+      - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-
-      - name: Upload UM AI APK
+      - name: Upload UMAI APK
         uses: actions/upload-artifact@v4
         with:
-          name: UM-AI-APK
+          name: UMAI-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
