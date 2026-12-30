@@ -1,0 +1,19 @@
+{
+  "name": "UMAI - Personal AI Assistant",
+  "short_name": "UMAI",
+  "description": "Your personal AI assistant",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080b20",
+  "theme_color": "#080b20",
+  "icons": [
+    {
+      "src": "/um-ai-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
