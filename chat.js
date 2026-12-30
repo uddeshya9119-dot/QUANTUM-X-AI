@@ -8,6 +8,7 @@
   const status=document.getElementById("status");
   if(!form||!input||!send||!messages||form.dataset.chatReady==="1") return;
   form.dataset.chatReady="1";
+  const API_BASE=(window.UMAI_API_BASE||"https://quantum-x-ai.onrender.com").replace(/\/$/,"");
   let sending=false;
   function addBubble(text,kind){
    const welcome=messages.querySelector(".welcome");
@@ -28,14 +29,14 @@
    const question=(input.value||"").trim();
    if(!question){status.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
    sending=true;
-   const userBubble=addBubble(question,"user");
+   addBubble(question,"user");
    input.value="";
    send.disabled=true;
    send.textContent="Wait...";
-   status.textContent="UM AI सोच रहा है...";
-   const pending=addBubble("✨ UM AI जवाब तैयार कर रहा है...","ai");
+   status.textContent="UMAI सोच रहा है...";
+   const pending=addBubble("✨ UMAI जवाब तैयार कर रहा है...","ai");
    try{
-    const response=await fetch("/chat",{
+    const response=await fetch(API_BASE+"/chat",{
      method:"POST",
      headers:{"Content-Type":"application/json","Accept":"application/json"},
      body:JSON.stringify({message:question})
@@ -56,12 +57,12 @@
      const caption=addBubble(data.answer||"आपकी इमेज तैयार है।","ai");
      const img=document.createElement("img");
      img.src="data:"+(data.mime_type||"image/png")+";base64,"+data.image_base64;
-     img.alt="UM AI generated image";
+     img.alt="UMAI generated image";
      caption.appendChild(img);
     }else{
      addBubble(data.answer||"AI से खाली जवाब मिला।","ai");
     }
-    status.textContent="● UM AI Online";
+    status.textContent="● UMAI Online · "+(data.provider||"AI");
    }catch(error){
     pending.textContent="समस्या: "+(error.message||"मैसेज भेजा नहीं जा सका");
     status.textContent="मैसेज भेजने में समस्या";
