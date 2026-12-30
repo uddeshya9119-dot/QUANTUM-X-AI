@@ -2,10 +2,17 @@ import unittest
 import tempfile
 from pathlib import Path
 from fastapi.testclient import TestClient
-from main import app, ChatRequest
+from main import app, ChatRequest, _SearchResultParser
 from agent_workflow import Workflow
 
 class Smoke(unittest.TestCase):
+    def test_live_search_parser_extracts_safe_http_results(self):
+        parser = _SearchResultParser()
+        parser.feed('<a class="result__a" href="https://example.org/page">Example result</a>')
+        self.assertEqual(len(parser.results), 1)
+        self.assertEqual(parser.results[0]["title"], "Example result")
+        self.assertEqual(parser.results[0]["url"], "https://example.org/page")
+
     def test_chat_request_accepts_bounded_history_shape(self):
         request = ChatRequest(message='continue', history=[
             {'role': 'user', 'content': 'hello'},

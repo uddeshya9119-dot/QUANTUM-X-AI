@@ -93,7 +93,7 @@ async def capabilities():
         "image_generation": bool(CF_ACCOUNT and CF_TOKEN),
         "team_drafting": bool(configured),
         "reference_lookup": True,
-        "research": bool(configured),
+        "research": "live_web_search_plus_ai_synthesis" if configured else "live_web_search_only",
         "browser_automation": False,
         "voice": "browser_web_speech",
         "local_browser_memory": True,
@@ -365,7 +365,49 @@ async def team(data: TeamRequest):
         return {"plan": plan, "draft": draft, "review": review}
 
 
-# Read-only reference lookup. Search results are snippets, not verified facts.
+# Read-only web search. Returned snippets are untrusted and must be checked
+# against the linked pages before being treated as facts.
+from html.parser import HTMLParser
+from urllib.parse import urlparse
+
+class _SearchResultParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.results = []
+        self.current = None
+        self.capture = None
+        self.buffer = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        if tag == "a" and "result__a" in classes:
+            self.current = {"title": "", "url": attrs.get("href", ""), "snippet": ""}
+            self.capture = "title"
+            self.buffer = []
+        elif tag in ("a", "div", "td") and any(x in classes for x in ("result__snippet",)):
+            if self.current is not None:
+                self.capture = "snippet"
+                self.buffer = []
+
+    def handle_data(self, data):
+        if self.capture:
+            self.buffer.append(data)
+
+    def handle_endtag(self, tag):
+        if self.capture and tag in ("a", "div", "td"):
+            value = " ".join(" ".join(self.buffer).split())
+            if self.capture == "title" and self.current is not None:
+                self.current["title"] = value
+            elif self.capture == "snippet" and self.current is not None:
+                self.current["snippet"] = value
+            self.capture = None
+            self.buffer = []
+        if tag == "a" and self.current and self.current.get("title"):
+            if self.current.get("url", "").startswith("http"):
+                self.results.append(self.current)
+            self.current = None
+
 class ReferenceRequest(BaseModel):
     query: str
 
@@ -375,24 +417,28 @@ async def references(data: ReferenceRequest):
     if not query or len(query) > 300:
         raise HTTPException(status_code=400, detail="Enter a query under 300 characters")
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
             response = await client.get(
-                "https://en.wikipedia.org/w/api.php",
-                params={"action": "query", "list": "search", "srsearch": query,
-                        "srlimit": 5, "format": "json"},
-                headers={"User-Agent": "UM-AI-ReferenceLookup/1.0"})
+                "https://html.duckduckgo.com/html/",
+                params={"q": query},
+                headers={"User-Agent": "Mozilla/5.0 (compatible; UMAIResearch/1.0)"})
             response.raise_for_status()
-            from html import unescape
-            import re
-            from urllib.parse import quote
-            hits = response.json().get("query", {}).get("search", [])
-            return {"sources": [
-                {"title": h["title"],
-                 "url": "https://en.wikipedia.org/?curid=" + str(h["pageid"]),
-                 "snippet": unescape(re.sub(r"<[^>]*>", "", h.get("snippet", "")))}
-                for h in hits]}
-    except (httpx.HTTPError, ValueError, KeyError):
-        raise HTTPException(status_code=503, detail="Reference lookup unavailable")
+            parser = _SearchResultParser()
+            parser.feed(response.text)
+            unique = []
+            seen = set()
+            for item in parser.results:
+                host = urlparse(item["url"]).netloc.lower()
+                if not host or host.endswith("duckduckgo.com") or item["url"] in seen:
+                    continue
+                seen.add(item["url"])
+                unique.append({**item, "domain": host})
+                if len(unique) >= 8:
+                    break
+            return {"query": query, "sources": unique,
+                    "notice": "Search snippets are preliminary. Open and verify sources before relying on them."}
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(status_code=503, detail="Live web search unavailable; try again later")
 
 # Team workflow with optional reference lookup; no external actions.
 class ResearchRequest(BaseModel):
