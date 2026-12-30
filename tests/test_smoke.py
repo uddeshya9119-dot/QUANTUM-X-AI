@@ -2,10 +2,19 @@ import unittest
 import tempfile
 from pathlib import Path
 from fastapi.testclient import TestClient
-from main import app
+from main import app, ChatRequest
 from agent_workflow import Workflow
 
 class Smoke(unittest.TestCase):
+    def test_chat_request_accepts_bounded_history_shape(self):
+        request = ChatRequest(message='continue', history=[
+            {'role': 'user', 'content': 'hello'},
+            {'role': 'assistant', 'content': 'hi'}
+        ])
+        self.assertEqual(len(request.history), 2)
+        self.assertEqual(request.history[-1]['role'], 'assistant')
+
+
     def test_health_route(self):
         response = TestClient(app).get("/health")
         self.assertEqual(response.status_code, 200)
