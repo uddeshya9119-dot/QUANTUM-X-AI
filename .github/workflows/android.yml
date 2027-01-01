@@ -33,6 +33,18 @@ jobs:
         run: npx cap add android
       - name: Generate app icon
         run: npx --yes @capacitor/assets generate --android
+      - name: Add microphone permission
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          python3 - "$MANIFEST" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+          if permission not in s:
+              s = s.replace('<application', permission + '\\n    <application', 1)
+          p.write_text(s)
+          PY
       - name: Add native Android app launcher
         run: |
           mkdir -p android/app/src/main/java/com/umai/assistant
@@ -89,6 +101,50 @@ jobs:
                   launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                   getContext().startActivity(launch);
                   call.resolve();
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/umai/assistant/SpeechRecognitionPlugin.java <<'JAVA'
+          package com.umai.assistant;
+
+          import android.content.Intent;
+          import android.speech.RecognizerIntent;
+          import com.getcapacitor.ActivityResult;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.util.ArrayList;
+
+          @CapacitorPlugin(name = "SpeechRecognition")
+          public class SpeechRecognitionPlugin extends Plugin {
+              @PluginMethod
+              public void startListening(PluginCall call) {
+                  Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("language", "hi-IN"));
+                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, call.getString("language", "hi-IN"));
+                  intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "UMAI सुन रहा है — बोलिए");
+                  intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                  startActivityForResult(call, intent, "speechResult");
+              }
+
+              @ActivityCallback
+              private void speechResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+                      call.reject("आवाज़ रिकॉर्ड नहीं हुई। दोबारा कोशिश करें।");
+                      return;
+                  }
+                  ArrayList<String> matches = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                  if (matches == null || matches.isEmpty()) {
+                      call.reject("आवाज़ समझ नहीं आई।");
+                      return;
+                  }
+                  com.getcapacitor.JSObject response = new com.getcapacitor.JSObject();
+                  response.put("transcript", matches.get(0));
+                  call.resolve(response);
               }
           }
           JAVA
