@@ -33,6 +33,79 @@ jobs:
         run: npx cap add android
       - name: Generate app icon
         run: npx --yes @capacitor/assets generate --android
+      - name: Add native Android app launcher
+        run: |
+          mkdir -p android/app/src/main/java/com/umai/assistant
+          cat > android/app/src/main/java/com/umai/assistant/AppLauncherPlugin.java <<'JAVA'
+          package com.umai.assistant;
+
+          import android.content.Intent;
+          import android.content.pm.ApplicationInfo;
+          import android.content.pm.PackageManager;
+          import android.content.pm.ResolveInfo;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.util.Collections;
+          import java.util.Comparator;
+          import java.util.List;
+
+          @CapacitorPlugin(name = "AppLauncher")
+          public class AppLauncherPlugin extends Plugin {
+              @PluginMethod
+              public void getInstalledApps(PluginCall call) {
+                  Intent query = new Intent(Intent.ACTION_MAIN, null);
+                  query.addCategory(Intent.CATEGORY_LAUNCHER);
+                  PackageManager pm = getContext().getPackageManager();
+                  List<ResolveInfo> found = pm.queryIntentActivities(query, 0);
+                  Collections.sort(found, Comparator.comparing(x -> String.valueOf(x.loadLabel(pm)).toLowerCase()));
+                  JSArray apps = new JSArray();
+                  for (ResolveInfo item : found) {
+                      if (item.activityInfo == null) continue;
+                      JSObject app = new JSObject();
+                      app.put("name", String.valueOf(item.loadLabel(pm)));
+                      app.put("packageName", item.activityInfo.packageName);
+                      apps.put(app);
+                  }
+                  JSObject result = new JSObject();
+                  result.put("apps", apps);
+                  call.resolve(result);
+              }
+
+              @PluginMethod
+              public void openApp(PluginCall call) {
+                  String packageName = call.getString("packageName", "");
+                  if (packageName == null || packageName.trim().isEmpty()) {
+                      call.reject("App package name is required");
+                      return;
+                  }
+                  Intent query = new Intent(Intent.ACTION_MAIN, null);
+                  query.addCategory(Intent.CATEGORY_LAUNCHER);
+                  query.setPackage(packageName);
+                  List<ResolveInfo> found = getContext().getPackageManager().queryIntentActivities(query, 0);
+                  if (found.isEmpty()) {
+                      call.reject("यह ऐप इंस्टॉल नहीं है या लॉन्च करने योग्य नहीं है।");
+                      return;
+                  }
+                  Intent launch = getContext().getPackageManager().getLaunchIntentForPackage(packageName);
+                  if (launch == null) {
+                      call.reject("इस ऐप को खोलना संभव नहीं है।");
+                      return;
+                  }
+                  launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getContext().startActivity(launch);
+                  call.resolve();
+              }
+          }
+          JAVA
+          MAIN_ACTIVITY=$(find android/app/src/main/java -name MainActivity.java | head -n 1)
+          test -n "$MAIN_ACTIVITY"
+          sed -i '/import com.getcapacitor.BridgeActivity;/a import com.umai.assistant.AppLauncherPlugin;' "$MAIN_ACTIVITY"
+          sed -i '/public class MainActivity extends BridgeActivity {/a\\    @Override\\n    public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(AppLauncherPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }' "$MAIN_ACTIVITY"
+          sed -n '1,80p' "$MAIN_ACTIVITY"
       - name: Sync Android
         run: npx cap sync android
       - name: Build debug APK
