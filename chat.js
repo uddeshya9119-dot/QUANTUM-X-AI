@@ -10,22 +10,6 @@
   form.dataset.chatReady="1";
   const API_BASE=(window.UMAI_API_BASE||"https://quantum-x-ai.onrender.com").replace(/\/$/,"");
   let sending=false;
-  const toolsBar=document.querySelector(".tools");
-  if(toolsBar&&!document.getElementById("agentTaskToggle")){
-   const agentButton=document.createElement("button");
-   agentButton.type="button";
-   agentButton.id="agentTaskToggle";
-   agentButton.className="tool";
-   agentButton.textContent="🤖 Agent Task";
-   agentButton.title="चार AI agents से task plan, prepare और review करवाएँ";
-   agentButton.addEventListener("click",()=>{
-    if(!/^task\s*:/i.test(input.value.trim())) input.value="task: "+input.value;
-    input.placeholder="Agent Task का goal लिखें...";
-    input.focus();
-    status.textContent="Agent Task mode: Planner → Researcher → Executor → Reviewer";
-   });
-   toolsBar.appendChild(agentButton);
-  }
   const HISTORY_KEY="umai_conversation_v1";
   let history=[];
   try{
@@ -55,7 +39,7 @@
    const question=(input.value||"").trim();
    const taskMode=/^task\s*:/i.test(question);
    const requestText=taskMode?question.replace(/^task\s*:\s*/i,"").trim():question;
-   if(!requestText){status.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
+   if(!requestText){status.textContent="माइक दबाकर बोलें।";input.focus();return;}
    sending=true;
    addBubble(question,"user");
    input.value="";
