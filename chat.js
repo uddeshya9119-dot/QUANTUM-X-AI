@@ -57,28 +57,44 @@
   }
   function launchShortcut(question){
    const q=normalizeCommand(question);
-   const openMatch=q.match(/^(?:(?:please )?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo)|(?:mujhe )?(?:dikhao|kholo))\\s+(.+?)(?:\\s+(?:app|application|website|site))?$/i);
+   const openMatch=q.match(/^(?:(?:please )?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo)|(?:mujhe )?(?:dikhao|kholo))\s+(.+?)(?:\s+(?:app|application|website|site))?$/i);
    if(!openMatch) return false;
    const target=openMatch[1].trim().replace(/^(?:the|mera|meri) /,"");
    const key=Object.keys(appShortcuts).find(name=>target===name||target===name+" app"||target.startsWith(name+" "));
    if(key){
     const item=appShortcuts[key];
-    const fallback=item.url||"";
-    const intent=fallback?"intent://"+fallback.replace(/^https?:\\/\\//,"")+"#Intent;scheme=https;package="+item.pkg+";S.browser_fallback_url="+encodeURIComponent(fallback)+";end":"intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+item.pkg+";end";
-    const a=document.createElement("a");a.href=intent;a.rel="noopener";a.style.display="none";
-    document.body.appendChild(a);a.click();a.remove();
+    const native=window.Capacitor?.Plugins?.AppLauncher;
+    if(native){
+     native.openApp({packageName:item.pkg}).then(()=>{addBubble("📱 "+key+" खोल दिया।","ai");if(typeof window.speak==="function")window.speak(key+" खोल दिया।");}).catch(err=>{addBubble("ऐप नहीं खुला: "+(err.message||"ऐप उपलब्ध नहीं है"),"ai");status.textContent="ऐप खोलने में समस्या";});
+    }else{
+     const fallback=item.url||"";
+     const intent=fallback?"intent://"+fallback.replace(/^https?:\/\//,"")+"#Intent;scheme=https;package="+item.pkg+";S.browser_fallback_url="+encodeURIComponent(fallback)+";end":"intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+item.pkg+";end";
+     const a=document.createElement("a");a.href=intent;a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+    }
     addBubble("📱 "+key+" खोलने की कोशिश कर रहा हूँ…","ai");
     if(typeof window.speak==="function") window.speak(key+" खोल रहा हूँ।");
     status.textContent="App launch request भेजी गई";
     return true;
    }
-   // Spoken website names such as "open amazon.com" or "google kholo".
-   let site=target.replace(/\\s+website$/,"").replace(/\\s+site$/,"");
+   const native=window.Capacitor?.Plugins?.AppLauncher;
+   if(native && !target.includes(".") && !/^(?:google|amazon|flipkart|wikipedia|facebook|instagram|linkedin|chatgpt|openai)$/.test(target)){
+    native.getInstalledApps().then(result=>{
+     const apps=result.apps||[];
+     const clean=s=>String(s||"").toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,"");
+     const wanted=clean(target.replace(/\s+(?:app|application)$/,""));
+     const found=apps.find(app=>clean(app.name)===wanted)||apps.find(app=>clean(app.name).startsWith(wanted)||wanted.startsWith(clean(app.name)));
+     if(found){native.openApp({packageName:found.packageName}).then(()=>{addBubble("📱 "+found.name+" खोल दिया।","ai");if(typeof window.speak==="function")window.speak(found.name+" खोल दिया।");}).catch(err=>addBubble("ऐप नहीं खुला: "+(err.message||""),"ai"));}
+     else{addBubble("आपके फोन में '"+target+"' नाम का लॉन्च करने योग्य ऐप नहीं मिला।","ai");if(typeof window.speak==="function")window.speak("यह ऐप नहीं मिला।");}
+    }).catch(()=>addBubble("फोन के ऐप्स की सूची नहीं मिल सकी।","ai"));
+    status.textContent="फोन में ऐप खोज रहा हूँ…";
+    return true;
+   }
+   let site=target.replace(/\s+website$/,"").replace(/\s+site$/,"");
    if(/^(?:google|google search)$/.test(site))site="www.google.com";
    if(/^(?:youtube website)$/.test(site))site="www.youtube.com";
    if(!site.includes(".") && !/^(?:amazon|flipkart|wikipedia|facebook|instagram|linkedin|chatgpt|openai)$/.test(site))return false;
    const known={amazon:"www.amazon.in",flipkart:"www.flipkart.com",wikipedia:"www.wikipedia.org",facebook:"www.facebook.com",instagram:"www.instagram.com",linkedin:"www.linkedin.com",chatgpt:"chatgpt.com",openai:"openai.com"};
-   const url="https://"+(known[site]||site.replace(/^https?:\\/\\//,""));
+   const url="https://"+(known[site]||site.replace(/^https?:\/\//,""));
    window.location.assign(url);
    addBubble("🌐 "+site+" वेबसाइट खोल रहा हूँ…","ai");
    status.textContent="Website खोल रहा हूँ";
