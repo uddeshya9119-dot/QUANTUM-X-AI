@@ -273,12 +273,11 @@ input:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #a78bfa22}
   <button class="tool" id="clear">🗑️ Clear Chat</button>
  </div>
 
- <form id="chatForm">
-  <button type="button" id="mic" aria-label="UMAI से बोलकर बात करें" title="बोलकर बात करें">🎙️</button>
+ <form id="chatForm" novalidate>
+  <button type="button" id="mic" aria-label="UMAI से बोलकर बात करें" title="बोलकर बात करें">🎙️ बोलें</button>
   <input id="message"
    placeholder="UMAI से कुछ पूछें..."
-   autocomplete="off" required>
-  <button id="send" type="submit">Send ➤</button>
+   autocomplete="off">
  </form>
 
  <div class="status" id="status">🎙️ माइक दबाएँ और बोलें — आपका सवाल अपने आप भेजा जाएगा</div>
@@ -636,7 +635,7 @@ if(SpeechRecognition){
 
 
 </script>
-<script src="/chat.js?v=7" defer></script>
+<script src="/chat.js?v=8" defer></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
 </body>
 </html>
