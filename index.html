@@ -559,7 +559,7 @@ function showImage(data){
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const nativeSpeech=window.Capacitor?.Plugins?.SpeechRecognition;
 const handsFreeToggle=document.getElementById("handsFreeToggle");
-const wakePattern=/^(?:hey\\s*)?(?:um\\s*ai|यूएम\\s*एआई|यम\\s*एआई)[,，.\\s]*/i;
+const wakePattern=/^(?:hey\s*)?(?:um\s*ai|यूएम\s*एआई|यम\s*एआई)[,，.\s]*/i;
 
 async function nativeListen(){
  try{
