@@ -606,7 +606,8 @@ if(SpeechRecognition){
    form.requestSubmit();
   }else{
    input.value=heard;
-   statusText.textContent="आपका सवाल तैयार है। Send दबाएँ।";
+   statusText.textContent="आपकी बात भेजी जा रही है...";
+   form.requestSubmit();
   }
  };
  recognition.onerror=(event)=>{
