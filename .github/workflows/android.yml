@@ -45,8 +45,9 @@ jobs:
               s = s.replace('<application', permission + '\n    <application', 1)
           queries = '<queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>'
           if '<queries>' not in s:
-              first_tag_end = s.find('>')
-              if first_tag_end < 0:
+              manifest_start = s.find('<manifest')
+              first_tag_end = s.find('>', manifest_start)
+              if manifest_start < 0 or first_tag_end < 0:
                   raise SystemExit("Invalid Android manifest")
               s = s[:first_tag_end + 1] + '\n    ' + queries + s[first_tag_end + 1:]
           p.write_text(s)
