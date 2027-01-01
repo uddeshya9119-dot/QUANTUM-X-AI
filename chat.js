@@ -64,8 +64,7 @@
    if(key){
     const item=appShortcuts[key];
     const fallback=item.url||"";
-    const uri="intent://"+(fallback?fallback.replace(/^https?:\\/\\//,""):"")+"#Intent;scheme="+(fallback?"https":""); 
-    const intent=uri+";package="+item.pkg+(fallback?";S.browser_fallback_url="+encodeURIComponent(fallback):"")+";end";
+    const intent=fallback?"intent://"+fallback.replace(/^https?:\\/\\//,"")+"#Intent;scheme=https;package="+item.pkg+";S.browser_fallback_url="+encodeURIComponent(fallback)+";end":"intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+item.pkg+";end";
     const a=document.createElement("a");a.href=intent;a.rel="noopener";a.style.display="none";
     document.body.appendChild(a);a.click();a.remove();
     addBubble("📱 "+key+" खोलने की कोशिश कर रहा हूँ…","ai");
