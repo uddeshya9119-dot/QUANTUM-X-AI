@@ -559,9 +559,6 @@ function showImage(data){
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const nativeSpeech=window.Capacitor?.Plugins?.SpeechRecognition;
 const handsFreeToggle=document.getElementById("handsFreeToggle");
-let recognition=null;
-let handsFree=false;
-let restartTimer=null;
 const wakePattern=/^(?:hey\\s*)?(?:um\\s*ai|यूएम\\s*एआई|यम\\s*एआई)[,，.\\s]*/i;
 
 async function nativeListen(){
