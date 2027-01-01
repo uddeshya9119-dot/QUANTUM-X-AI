@@ -10,6 +10,22 @@
   form.dataset.chatReady="1";
   const API_BASE=(window.UMAI_API_BASE||"https://quantum-x-ai.onrender.com").replace(/\/$/,"");
   let sending=false;
+  const toolsBar=document.querySelector(".tools");
+  if(toolsBar&&!document.getElementById("agentTaskToggle")){
+   const agentButton=document.createElement("button");
+   agentButton.type="button";
+   agentButton.id="agentTaskToggle";
+   agentButton.className="tool";
+   agentButton.textContent="🤖 Agent Task";
+   agentButton.title="चार AI agents से task plan, prepare और review करवाएँ";
+   agentButton.addEventListener("click",()=>{
+    if(!/^task\\s*:/i.test(input.value.trim())) input.value="task: "+input.value;
+    input.placeholder="Agent Task का goal लिखें...";
+    input.focus();
+    status.textContent="Agent Task mode: Planner → Researcher → Executor → Reviewer";
+   });
+   toolsBar.appendChild(agentButton);
+  }
   const HISTORY_KEY="umai_conversation_v1";
   let history=[];
   try{
@@ -37,7 +53,9 @@
    if(event) event.preventDefault();
    if(sending) return;
    const question=(input.value||"").trim();
-   if(!question){status.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
+   const taskMode=/^task\\s*:/i.test(question);
+   const requestText=taskMode?question.replace(/^task\\s*:\\s*/i,"").trim():question;
+   if(!requestText){status.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
    sending=true;
    addBubble(question,"user");
    input.value="";
@@ -46,10 +64,10 @@
    status.textContent="UMAI सोच रहा है...";
    const pending=addBubble("✨ UMAI जवाब तैयार कर रहा है...","ai");
    try{
-    const response=await fetch(API_BASE+"/chat",{
+    const response=await fetch(API_BASE+(taskMode?"/agent-task":"/chat"),{
      method:"POST",
      headers:{"Content-Type":"application/json","Accept":"application/json"},
-     body:JSON.stringify({message:question,history:history.slice(-12)})
+     body:JSON.stringify(taskMode?{goal:requestText}:{message:requestText,history:history.slice(-12)})
     });
     const raw=await response.text();
     let data;
@@ -63,7 +81,14 @@
      throw new Error(String(detail||"HTTP "+response.status));
     }
     pending.remove();
-    if(data.type==="image"&&data.image_base64){
+    if(taskMode){
+     const lines=(data.steps||[]).map(step=>"【"+String(step.role||"Agent")+"】 "+String(step.status||"") +"\\n"+String(step.output||step.error||"")).join("\\n\\n");
+     const answer=(data.answer||"Agent Task पूरा नहीं हुआ।")+(lines?"\\n\\n"+lines:"");
+     addBubble(answer,"ai");
+     history.push({role:"user",content:question},{role:"assistant",content:answer});
+     history=history.slice(-12);
+     saveHistory();
+    }else if(data.type==="image"&&data.image_base64){
      const caption=addBubble(data.answer||"आपकी इमेज तैयार है।","ai");
      const img=document.createElement("img");
      img.src="data:"+(data.mime_type||"image/png")+";base64,"+data.image_base64;
