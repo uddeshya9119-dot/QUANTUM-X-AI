@@ -19,7 +19,7 @@
    agentButton.textContent="🤖 Agent Task";
    agentButton.title="चार AI agents से task plan, prepare और review करवाएँ";
    agentButton.addEventListener("click",()=>{
-    if(!/^task\\s*:/i.test(input.value.trim())) input.value="task: "+input.value;
+    if(!/^task\s*:/i.test(input.value.trim())) input.value="task: "+input.value;
     input.placeholder="Agent Task का goal लिखें...";
     input.focus();
     status.textContent="Agent Task mode: Planner → Researcher → Executor → Reviewer";
@@ -53,8 +53,8 @@
    if(event) event.preventDefault();
    if(sending) return;
    const question=(input.value||"").trim();
-   const taskMode=/^task\\s*:/i.test(question);
-   const requestText=taskMode?question.replace(/^task\\s*:\\s*/i,"").trim():question;
+   const taskMode=/^task\s*:/i.test(question);
+   const requestText=taskMode?question.replace(/^task\s*:\s*/i,"").trim():question;
    if(!requestText){status.textContent="पहले अपना मैसेज लिखें।";input.focus();return;}
    sending=true;
    addBubble(question,"user");
@@ -82,8 +82,8 @@
     }
     pending.remove();
     if(taskMode){
-     const lines=(data.steps||[]).map(step=>"【"+String(step.role||"Agent")+"】 "+String(step.status||"") +"\\n"+String(step.output||step.error||"")).join("\\n\\n");
-     const answer=(data.answer||"Agent Task पूरा नहीं हुआ।")+(lines?"\\n\\n"+lines:"");
+     const lines=(data.steps||[]).map(step=>"【"+String(step.role||"Agent")+"】 "+String(step.status||"") +"\n"+String(step.output||step.error||"")).join("\n\n");
+     const answer=(data.answer||"Agent Task पूरा नहीं हुआ।")+(lines?"\n\n"+lines:"");
      addBubble(answer,"ai");
      history.push({role:"user",content:question},{role:"assistant",content:answer});
      history=history.slice(-12);
