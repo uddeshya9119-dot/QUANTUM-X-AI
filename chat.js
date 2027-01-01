@@ -75,6 +75,8 @@
      history.push({role:"user",content:question},{role:"assistant",content:answer});
      history=history.slice(-12);
      saveHistory();
+     // Use the page's existing voice engine when voice output is enabled.
+     if(typeof window.speak==="function") window.speak(answer);
     }
     status.textContent="● UMAI Online · "+(data.provider||"AI");
    }catch(error){
