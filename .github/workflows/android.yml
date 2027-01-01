@@ -43,6 +43,12 @@ jobs:
           permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
           if permission not in s:
               s = s.replace('<application', permission + '\n    <application', 1)
+          queries = '<queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>'
+          if '<queries>' not in s:
+              first_tag_end = s.find('>')
+              if first_tag_end < 0:
+                  raise SystemExit("Invalid Android manifest")
+              s = s[:first_tag_end + 1] + '\n    ' + queries + s[first_tag_end + 1:]
           p.write_text(s)
           PY
       - name: Add native Android app launcher
