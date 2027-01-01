@@ -3,10 +3,9 @@
  function initChat(){
   const form=document.getElementById("chatForm");
   const input=document.getElementById("message");
-  const send=document.getElementById("send");
   const messages=document.getElementById("messages");
   const status=document.getElementById("status");
-  if(!form||!input||!send||!messages||form.dataset.chatReady==="1") return;
+  if(!form||!input||!messages||form.dataset.chatReady==="1") return;
   form.dataset.chatReady="1";
   const API_BASE=(window.UMAI_API_BASE||"https://quantum-x-ai.onrender.com").replace(/\/$/,"");
   let sending=false;
@@ -43,8 +42,6 @@
    sending=true;
    addBubble(question,"user");
    input.value="";
-   send.disabled=true;
-   send.textContent="Wait...";
    status.textContent="UMAI सोच रहा है...";
    const pending=addBubble("✨ UMAI जवाब तैयार कर रहा है...","ai");
    try{
@@ -91,8 +88,6 @@
     status.textContent="मैसेज भेजने में समस्या";
    }finally{
     sending=false;
-    send.disabled=false;
-    send.textContent="Send ➤";
     messages.scrollTop=messages.scrollHeight;
     input.focus();
    }
@@ -104,9 +99,6 @@
     if(form.requestSubmit) form.requestSubmit();
     else submitMessage(event);
    }
-  });
-  send.addEventListener("click",event=>{
-   if(event.detail===0) submitMessage(event);
   });
  }
  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",initChat,{once:true});
