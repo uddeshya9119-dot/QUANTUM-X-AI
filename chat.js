@@ -47,8 +47,6 @@
    "telegram":{pkg:"org.telegram.messenger",url:"https://web.telegram.org/"},
    "play store":{pkg:"com.android.vending",url:"https://play.google.com/store"},
    "google play store":{pkg:"com.android.vending",url:"https://play.google.com/store"},
-   "camera":{pkg:"com.android.camera",url:""},
-   "calculator":{pkg:"com.google.android.calculator",url:""},
    "settings":{pkg:"com.android.settings",url:""}
   };
   function normalizeCommand(value){
@@ -57,10 +55,12 @@
   }
   function launchShortcut(question){
    const q=normalizeCommand(question);
-   const openMatch=q.match(/^(?:(?:please\s+)?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo)|(?:mujhe\s+)?(?:dikhao|kholo))\s+(.+?)(?:\s+(?:app|application|website|site))?$|^(.+?)\s+(?:kholo|khol do|chalu karo)$/i);
+   const openMatch=q.match(/^(?:(?:please\s+)?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo|खोलो|खोल दो|चालू करो)|(?:mujhe\s+)?(?:dikhao|kholo|खोलो))\s+(.+?)(?:\s+(?:app|application|website|site))?$|^(.+?)\s+(?:kholo|khol do|chalu karo|खोलो|खोल दो|चालू करो)$/i);
    if(!openMatch) return false;
    const target=(openMatch[1]||openMatch[2]||"").trim().replace(/^(?:the|mera|meri) /,"");
-   const key=Object.keys(appShortcuts).find(name=>target===name||target===name+" app"||target.startsWith(name+" "));
+   const aliases={"कैमरा":"camera","कैलकुलेटर":"calculator","सेटिंग":"settings","सेटिंग्स":"settings","व्हाट्सएप":"whatsapp","व्हाट्सऐप":"whatsapp","यूट्यूब":"youtube","जीमेल":"gmail","क्रोम":"chrome"};
+   const resolvedTarget=aliases[target]||target;
+   const key=Object.keys(appShortcuts).find(name=>resolvedTarget===name||resolvedTarget===name+" app"||resolvedTarget.startsWith(name+" "));
    if(key){
     const item=appShortcuts[key];
     const native=window.Capacitor?.Plugins?.AppLauncher;
@@ -81,7 +81,7 @@
     native.getInstalledApps().then(result=>{
      const apps=result.apps||[];
      const clean=s=>String(s||"").toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,"");
-     const wanted=clean(target.replace(/\s+(?:app|application)$/,""));
+     const wanted=clean(resolvedTarget.replace(/\s+(?:app|application)$/,""));
      const found=apps.find(app=>clean(app.name)===wanted)||apps.find(app=>clean(app.name).startsWith(wanted)||wanted.startsWith(clean(app.name)));
      if(found){native.openApp({packageName:found.packageName}).then(()=>{addBubble("📱 "+found.name+" खोल दिया।","ai");if(typeof window.speak==="function")window.speak(found.name+" खोल दिया।");}).catch(err=>addBubble("ऐप नहीं खुला: "+(err.message||""),"ai"));}
      else{addBubble("आपके फोन में '"+target+"' नाम का लॉन्च करने योग्य ऐप नहीं मिला।","ai");if(typeof window.speak==="function")window.speak("यह ऐप नहीं मिला।");}
@@ -89,7 +89,7 @@
     status.textContent="फोन में ऐप खोज रहा हूँ…";
     return true;
    }
-   let site=target.replace(/\s+website$/,"").replace(/\s+site$/,"");
+   let site=resolvedTarget.replace(/\s+website$/,"").replace(/\s+site$/,"");
    if(/^(?:google|google search)$/.test(site))site="www.google.com";
    if(/^(?:youtube website)$/.test(site))site="www.youtube.com";
    if(!site.includes(".") && !/^(?:amazon|flipkart|wikipedia|facebook|instagram|linkedin|chatgpt|openai)$/.test(site))return false;
