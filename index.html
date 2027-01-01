@@ -555,13 +555,33 @@ function showImage(data){
 
 /* Chat sending is isolated in chat.js to avoid inline-script failures. */
 
-/* Hands-free voice with wake phrase */
+/* Native Android voice input, with browser fallback */
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const nativeSpeech=window.Capacitor?.Plugins?.SpeechRecognition;
 const handsFreeToggle=document.getElementById("handsFreeToggle");
+let recognition=null;
+let handsFree=false;
+let restartTimer=null;
 const wakePattern=/^(?:hey\\s*)?(?:um\\s*ai|यूएम\\s*एआई|यम\\s*एआई)[,，.\\s]*/i;
 
+async function nativeListen(){
+ try{
+  statusText.textContent="🎙️ Android माइक खुल रहा है...";
+  mic.classList.add("listening");
+  const result=await nativeSpeech.startListening({language:"hi-IN"});
+  const heard=(result?.transcript||"").trim();
+  if(!heard){statusText.textContent="आवाज़ समझ नहीं आई। दोबारा बोलें।";return;}
+  input.value=heard;
+  statusText.textContent="आपकी बात भेजी जा रही है...";
+  form.requestSubmit();
+ }catch(error){
+  statusText.textContent="माइक काम नहीं कर रहा। Android में Microphone permission और speech service जाँचें।";
+ }finally{
+  mic.classList.remove("listening");
+ }
+}
 function scheduleHandsFreeRestart(){
- if(!handsFree || busy || !recognition || (voiceOn && speechSynthesis.speaking)) return;
+ if(!handsFree||!recognition||(voiceOn&&speechSynthesis.speaking))return;
  clearTimeout(restartTimer);
  restartTimer=setTimeout(()=>{try{recognition.start()}catch(e){}},700);
 }
@@ -569,17 +589,23 @@ function setHandsFree(enabled){
  handsFree=enabled;
  handsFreeToggle.textContent=enabled?"🎧 Hands-free ON":"🎧 Hands-free OFF";
  handsFreeToggle.classList.toggle("active",enabled);
+ if(nativeSpeech){
+  statusText.textContent=enabled?"Android voice input के लिए माइक दबाकर बोलें।":"Hands-free बंद";
+  return;
+ }
  if(enabled){
   statusText.textContent='Hands-free चालू — "Hey UMAI" बोलें';
   try{recognition.start()}catch(e){statusText.textContent="माइक शुरू नहीं हुआ। दोबारा Hands-free दबाएँ।"}
  }else{
   clearTimeout(restartTimer);
-  try{recognition.stop()}catch(e){}
+  try{recognition?.stop()}catch(e){}
   statusText.textContent="Hands-free बंद";
  }
 }
-
-if(SpeechRecognition){
+if(nativeSpeech){
+ mic.onclick=nativeListen;
+ handsFreeToggle.onclick=()=>setHandsFree(!handsFree);
+}else if(SpeechRecognition){
  recognition=new SpeechRecognition();
  recognition.lang="hi-IN";
  recognition.continuous=false;
@@ -587,8 +613,7 @@ if(SpeechRecognition){
  recognition.maxAlternatives=1;
  recognition.onstart=()=>{
   mic.classList.add("listening");
-  if(handsFree) statusText.textContent='सुन रहा हूँ — "Hey UMAI" कहें';
-  else statusText.textContent="🎙️ सुन रहा हूँ...";
+  statusText.textContent=handsFree?'सुन रहा हूँ — "Hey UMAI" कहें':"🎙️ सुन रहा हूँ...";
  };
  recognition.onresult=(event)=>{
   const heard=(event.results[event.results.length-1][0].transcript||"").trim();
@@ -596,31 +621,22 @@ if(SpeechRecognition){
    const match=heard.match(wakePattern);
    if(!match){statusText.textContent='Wake word सुनने की प्रतीक्षा — "Hey UMAI"';return;}
    const question=heard.slice(match[0].length).trim();
-   if(!question){
-    speak("जी, बोलिए। मैं सुन रही हूँ।");
-    return;
-   }
+   if(!question){speak("जी, बोलिए। मैं सुन रही हूँ।");return;}
    input.value=question;
-   statusText.textContent="आपकी बात समझ रही हूँ...";
-   form.requestSubmit();
-  }else{
-   input.value=heard;
-   statusText.textContent="आपकी बात भेजी जा रही है...";
-   form.requestSubmit();
-  }
+  }else input.value=heard;
+  statusText.textContent="आपकी बात भेजी जा रही है...";
+  form.requestSubmit();
  };
  recognition.onerror=(event)=>{
   if(event.error==="not-allowed"||event.error==="service-not-allowed"){
    handsFree=false;handsFreeToggle.textContent="🎧 Hands-free OFF";
    handsFreeToggle.classList.remove("active");
-   statusText.textContent="माइक अनुमति दें और Hands-free फिर चालू करें।";
-  }else if(handsFree){
-   statusText.textContent='फिर सुनने की कोशिश — "Hey UMAI" कहें';
+   statusText.textContent="माइक अनुमति दें और दोबारा कोशिश करें।";
   }else statusText.textContent="माइक में समस्या। अनुमति जाँचें।";
  };
  recognition.onend=()=>{
   mic.classList.remove("listening");
-  if(handsFree) scheduleHandsFreeRestart();
+  if(handsFree)scheduleHandsFreeRestart();
  };
  mic.onclick=()=>{
   if(handsFree){statusText.textContent='Hands-free चालू है — "Hey UMAI" बोलें';return;}
@@ -628,14 +644,14 @@ if(SpeechRecognition){
  };
  handsFreeToggle.onclick=()=>setHandsFree(!handsFree);
 }else{
- mic.onclick=()=>{statusText.textContent="इस ब्राउज़र में Voice Input उपलब्ध नहीं है। Chrome इस्तेमाल करें।"};
+ mic.onclick=()=>{statusText.textContent="Voice Input उपलब्ध नहीं है। Android UMAI APK या Chrome इस्तेमाल करें।"};
  handsFreeToggle.disabled=true;
  handsFreeToggle.textContent="Hands-free unsupported";
 }
 
 
 </script>
-<script src="/chat.js?v=11" defer></script>
+<script src="/chat.js?v=12" defer></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
 </body>
 </html>
