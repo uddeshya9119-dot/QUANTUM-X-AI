@@ -32,6 +32,59 @@
    messages.scrollTop=messages.scrollHeight;
    return el;
   }
+  // Voice-first Android app and website launcher. Browsers cannot enumerate all installed apps,
+  // so provide reliable shortcuts for common apps and web destinations.
+  const appShortcuts={
+   "chrome":{pkg:"com.android.chrome",url:"https://www.google.com/"},
+   "google chrome":{pkg:"com.android.chrome",url:"https://www.google.com/"},
+   "gmail":{pkg:"com.google.android.gm",url:"https://mail.google.com/"},
+   "whatsapp":{pkg:"com.whatsapp",url:"https://web.whatsapp.com/"},
+   "youtube":{pkg:"com.google.android.youtube",url:"https://www.youtube.com/"},
+   "maps":{pkg:"com.google.android.apps.maps",url:"https://maps.google.com/"},
+   "google maps":{pkg:"com.google.android.apps.maps",url:"https://maps.google.com/"},
+   "instagram":{pkg:"com.instagram.android",url:"https://www.instagram.com/"},
+   "facebook":{pkg:"com.facebook.katana",url:"https://www.facebook.com/"},
+   "telegram":{pkg:"org.telegram.messenger",url:"https://web.telegram.org/"},
+   "play store":{pkg:"com.android.vending",url:"https://play.google.com/store"},
+   "google play store":{pkg:"com.android.vending",url:"https://play.google.com/store"},
+   "camera":{pkg:"com.android.camera",url:""},
+   "calculator":{pkg:"com.google.android.calculator",url:""},
+   "settings":{pkg:"com.android.settings",url:""}
+  };
+  function normalizeCommand(value){
+   return value.toLowerCase().replace(/[।!?.,]/g," ").replace(/\\s+/g," ").trim()
+    .replace(/^(?:hey )?(?:umai|um ai)[, ]*/i,"");
+  }
+  function launchShortcut(question){
+   const q=normalizeCommand(question);
+   const openMatch=q.match(/^(?:(?:please )?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo)|(?:mujhe )?(?:dikhao|kholo))\\s+(.+?)(?:\\s+(?:app|application|website|site))?$/i);
+   if(!openMatch) return false;
+   const target=openMatch[1].trim().replace(/^(?:the|mera|meri) /,"");
+   const key=Object.keys(appShortcuts).find(name=>target===name||target===name+" app"||target.startsWith(name+" "));
+   if(key){
+    const item=appShortcuts[key];
+    const fallback=item.url||"";
+    const uri="intent://"+(fallback?fallback.replace(/^https?:\\/\\//,""):"")+"#Intent;scheme="+(fallback?"https":""); 
+    const intent=uri+";package="+item.pkg+(fallback?";S.browser_fallback_url="+encodeURIComponent(fallback):"")+";end";
+    const a=document.createElement("a");a.href=intent;a.rel="noopener";a.style.display="none";
+    document.body.appendChild(a);a.click();a.remove();
+    addBubble("📱 "+key+" खोलने की कोशिश कर रहा हूँ…","ai");
+    if(typeof window.speak==="function") window.speak(key+" खोल रहा हूँ।");
+    status.textContent="App launch request भेजी गई";
+    return true;
+   }
+   // Spoken website names such as "open amazon.com" or "google kholo".
+   let site=target.replace(/\\s+website$/,"").replace(/\\s+site$/,"");
+   if(/^(?:google|google search)$/.test(site))site="www.google.com";
+   if(/^(?:youtube website)$/.test(site))site="www.youtube.com";
+   if(!site.includes(".") && !/^(?:amazon|flipkart|wikipedia|facebook|instagram|linkedin|chatgpt|openai)$/.test(site))return false;
+   const known={amazon:"www.amazon.in",flipkart:"www.flipkart.com",wikipedia:"www.wikipedia.org",facebook:"www.facebook.com",instagram:"www.instagram.com",linkedin:"www.linkedin.com",chatgpt:"chatgpt.com",openai:"openai.com"};
+   const url="https://"+(known[site]||site.replace(/^https?:\\/\\//,""));
+   window.location.assign(url);
+   addBubble("🌐 "+site+" वेबसाइट खोल रहा हूँ…","ai");
+   status.textContent="Website खोल रहा हूँ";
+   return true;
+  }
   async function submitMessage(event){
    if(event) event.preventDefault();
    if(sending) return;
@@ -39,6 +92,7 @@
    const taskMode=/^task\s*:/i.test(question);
    const requestText=taskMode?question.replace(/^task\s*:\s*/i,"").trim():question;
    if(!requestText){status.textContent="माइक दबाकर बोलें।";input.focus();return;}
+   if(launchShortcut(requestText)){input.value="";return;}
    sending=true;
    addBubble(question,"user");
    input.value="";
