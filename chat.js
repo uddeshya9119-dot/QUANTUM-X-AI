@@ -52,14 +52,14 @@
    "settings":{pkg:"com.android.settings",url:""}
   };
   function normalizeCommand(value){
-   return value.toLowerCase().replace(/[।!?.,]/g," ").replace(/\\s+/g," ").trim()
+   return value.toLowerCase().replace(/[।!?.,]/g," ").replace(/\s+/g," ").trim()
     .replace(/^(?:hey )?(?:umai|um ai)[, ]*/i,"");
   }
   function launchShortcut(question){
    const q=normalizeCommand(question);
-   const openMatch=q.match(/^(?:(?:please )?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo)|(?:mujhe )?(?:dikhao|kholo))\s+(.+?)(?:\s+(?:app|application|website|site))?$/i);
+   const openMatch=q.match(/^(?:(?:please\s+)?(?:open|launch|start)|(?:kholo|khol do|chalu karo|open karo)|(?:mujhe\s+)?(?:dikhao|kholo))\s+(.+?)(?:\s+(?:app|application|website|site))?$|^(.+?)\s+(?:kholo|khol do|chalu karo)$/i);
    if(!openMatch) return false;
-   const target=openMatch[1].trim().replace(/^(?:the|mera|meri) /,"");
+   const target=(openMatch[1]||openMatch[2]||"").trim().replace(/^(?:the|mera|meri) /,"");
    const key=Object.keys(appShortcuts).find(name=>target===name||target===name+" app"||target.startsWith(name+" "));
    if(key){
     const item=appShortcuts[key];
