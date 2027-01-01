@@ -40,7 +40,6 @@ jobs:
           package com.umai.assistant;
 
           import android.content.Intent;
-          import android.content.pm.ApplicationInfo;
           import android.content.pm.PackageManager;
           import android.content.pm.ResolveInfo;
           import com.getcapacitor.JSArray;
@@ -82,17 +81,9 @@ jobs:
                       call.reject("App package name is required");
                       return;
                   }
-                  Intent query = new Intent(Intent.ACTION_MAIN, null);
-                  query.addCategory(Intent.CATEGORY_LAUNCHER);
-                  query.setPackage(packageName);
-                  List<ResolveInfo> found = getContext().getPackageManager().queryIntentActivities(query, 0);
-                  if (found.isEmpty()) {
-                      call.reject("यह ऐप इंस्टॉल नहीं है या लॉन्च करने योग्य नहीं है।");
-                      return;
-                  }
                   Intent launch = getContext().getPackageManager().getLaunchIntentForPackage(packageName);
                   if (launch == null) {
-                      call.reject("इस ऐप को खोलना संभव नहीं है।");
+                      call.reject("यह ऐप इंस्टॉल नहीं है या लॉन्च करने योग्य नहीं है।");
                       return;
                   }
                   launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -103,8 +94,17 @@ jobs:
           JAVA
           MAIN_ACTIVITY=$(find android/app/src/main/java -name MainActivity.java | head -n 1)
           test -n "$MAIN_ACTIVITY"
-          sed -i '/import com.getcapacitor.BridgeActivity;/a import com.umai.assistant.AppLauncherPlugin;' "$MAIN_ACTIVITY"
-          sed -i '/public class MainActivity extends BridgeActivity {/a\\    @Override\\n    public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(AppLauncherPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }' "$MAIN_ACTIVITY"
+          python3 - "$MAIN_ACTIVITY" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          if "import com.umai.assistant.AppLauncherPlugin;" not in s:
+              s = s.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport com.umai.assistant.AppLauncherPlugin;")
+          marker = "public class MainActivity extends BridgeActivity {"
+          if "registerPlugin(AppLauncherPlugin.class);" not in s:
+              s = s.replace(marker, marker + "\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(AppLauncherPlugin.class);\n        super.onCreate(savedInstanceState);\n    }")
+          p.write_text(s)
+          PY
           sed -n '1,80p' "$MAIN_ACTIVITY"
       - name: Sync Android
         run: npx cap sync android
