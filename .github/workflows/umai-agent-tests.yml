@@ -1,0 +1,32 @@
+name: UMAI Agent Engine Tests
+
+on:
+  pull_request:
+    paths:
+      - "backend/agent_engine.py"
+      - "tests/test_agent_engine.py"
+      - ".github/workflows/umai-agent-tests.yml"
+  push:
+    branches:
+      - main
+      - umai-agent-engine-clean
+    paths:
+      - "backend/agent_engine.py"
+      - "tests/test_agent_engine.py"
+      - ".github/workflows/umai-agent-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run agent engine tests
+        run: python -m unittest discover -s tests -p "test_agent_engine.py" -v
