@@ -66,6 +66,7 @@
      const lines=(data.steps||[]).map(step=>"【"+String(step.role||"Agent")+"】 "+String(step.status||"") +"\n"+String(step.output||step.error||"")).join("\n\n");
      const answer=(data.answer||"Agent Task पूरा नहीं हुआ।")+(lines?"\n\n"+lines:"");
      addBubble(answer,"ai");
+     if(typeof window.speak==="function") window.speak(answer);
      history.push({role:"user",content:question},{role:"assistant",content:answer});
      history=history.slice(-12);
      saveHistory();
@@ -75,9 +76,11 @@
      img.src="data:"+(data.mime_type||"image/png")+";base64,"+data.image_base64;
      img.alt="UMAI generated image";
      caption.appendChild(img);
+     if(typeof window.speak==="function") window.speak(data.answer||"आपकी इमेज तैयार है।");
     }else{
      const answer=data.answer||"AI से खाली जवाब मिला।";
      addBubble(answer,"ai");
+     if(typeof window.speak==="function") window.speak(answer);
      history.push({role:"user",content:question},{role:"assistant",content:answer});
      history=history.slice(-12);
      saveHistory();
