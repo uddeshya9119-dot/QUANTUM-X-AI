@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from backend.agent_engine import AgentEngine
 
 app = FastAPI(title="UM AI", version="7.0")
 
@@ -325,6 +326,74 @@ async def chat(data: ChatRequest):
             "errors": errors
         }
     )
+
+
+# Safe multi-agent task endpoint. This produces and reviews work; it does not
+# execute browser/computer actions. Those require a separately approved adapter.
+class AgentTaskRequest(BaseModel):
+    goal: str = Field(min_length=1, max_length=6000)
+
+@app.post("/agent-task")
+async def agent_task(data: AgentTaskRequest):
+    goal = data.goal.strip()
+    if not goal:
+        raise HTTPException(status_code=400, detail="Enter a task goal")
+
+    async def agent_provider(prompt, role=None):
+        timeout = httpx.Timeout(120.0, connect=15.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            errors = []
+            for name, key, handler in [
+                ("Groq", GROQ_KEY, ask_groq),
+                ("Gemini", GEMINI_KEY, ask_gemini),
+            ]:
+                if not key:
+                    continue
+                try:
+                    answer = await handler(client, prompt, [])
+                    if answer and answer.strip():
+                        return answer
+                except Exception as exc:
+                    errors.append(name + ": " + str(exc)[:160])
+            for name, key_env, url, model_env in EXTRA_PROVIDERS:
+                key, model = os.getenv(key_env, ""), os.getenv(model_env, "")
+                if not key or not model:
+                    continue
+                try:
+                    response = await client.post(
+                        url,
+                        headers={"Authorization": "Bearer " + key},
+                        json={"model": model, "messages": [
+                            {"role": "system", "content": "You are UMAI, a careful " + str(role or "assistant") + ". Reply in the user's language. Be honest; do not claim external actions."},
+                            {"role": "user", "content": prompt}
+                        ], "max_tokens": 1200},
+                    )
+                    response.raise_for_status()
+                    answer = response.json()["choices"][0]["message"]["content"]
+                    if answer and answer.strip():
+                        return answer
+                except Exception as exc:
+                    errors.append(name + ": " + str(exc)[:160])
+            raise RuntimeError("No configured AI provider succeeded. " + "; ".join(errors[:3]))
+
+    engine = AgentEngine(
+        agent_provider,
+        checkpoint_dir=os.getenv("UM_TASK_CHECKPOINT_DIR", "/tmp/umai-agent-tasks"),
+        max_retries=1,
+    )
+    task = await engine.run(goal)
+    return {
+        "status": task.status,
+        "task_id": task.task_id,
+        "goal": task.goal,
+        "steps": [
+            {"role": step.role, "status": step.status, "output": step.output, "error": step.error}
+            for step in task.steps
+        ],
+        "answer": task.result,
+        "note": "Browser/computer actions are not executed by this endpoint; explicit approval and a registered action adapter are required.",
+    }
+
 
 # Collaborative drafting: no browser, shell or external side effects.
 class TeamRequest(BaseModel):
