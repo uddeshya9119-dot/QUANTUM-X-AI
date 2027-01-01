@@ -114,33 +114,69 @@ jobs:
           cat > android/app/src/main/java/com/umai/assistant/SpeechRecognitionPlugin.java <<'JAVA'
           package com.umai.assistant;
 
+          import android.Manifest;
+          import android.app.Activity;
           import android.content.Intent;
           import android.speech.RecognizerIntent;
           import androidx.activity.result.ActivityResult;
+          import com.getcapacitor.PermissionState;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.ActivityCallback;
           import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
           import java.util.ArrayList;
 
-          @CapacitorPlugin(name = "SpeechRecognition")
+          @CapacitorPlugin(
+              name = "SpeechRecognition",
+              permissions = {
+                  @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO })
+              }
+          )
           public class SpeechRecognitionPlugin extends Plugin {
               @PluginMethod
               public void startListening(PluginCall call) {
-                  Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("language", "hi-IN"));
-                  intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, call.getString("language", "hi-IN"));
-                  intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "UMAI सुन रहा है — बोलिए");
-                  intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-                  startActivityForResult(call, intent, "speechResult");
+                  if (getPermissionState("microphone") != PermissionState.GRANTED) {
+                      requestPermissionForAlias("microphone", call, "microphonePermissionCallback");
+                      return;
+                  }
+                  launchRecognizer(call);
+              }
+
+              @PermissionCallback
+              private void microphonePermissionCallback(PluginCall call) {
+                  if (call == null) return;
+                  if (getPermissionState("microphone") != PermissionState.GRANTED) {
+                      call.reject("UMAI को बोल सुनने के लिए Microphone permission दें।");
+                      return;
+                  }
+                  launchRecognizer(call);
+              }
+
+              private void launchRecognizer(PluginCall call) {
+                  try {
+                      Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                      intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                      intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("language", "hi-IN"));
+                      intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, call.getString("language", "hi-IN"));
+                      intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "UMAI सुन रहा है — बोलिए");
+                      intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                      if (intent.resolveActivity(getContext().getPackageManager()) == null) {
+                          call.reject("इस फोन में Speech Recognition सेवा उपलब्ध नहीं है।");
+                          return;
+                      }
+                      startActivityForResult(call, intent, "speechResult");
+                  } catch (Exception error) {
+                      call.reject("माइक शुरू नहीं हो सका: " + error.getMessage(), error);
+                  }
               }
 
               @ActivityCallback
               private void speechResult(PluginCall call, ActivityResult result) {
                   if (call == null) return;
-                  if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+                  if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
                       call.reject("आवाज़ रिकॉर्ड नहीं हुई। दोबारा कोशिश करें।");
                       return;
                   }
