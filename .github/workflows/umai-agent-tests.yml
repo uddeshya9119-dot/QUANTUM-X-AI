@@ -2,18 +2,10 @@ name: UMAI Agent Engine Tests
 
 on:
   pull_request:
-    paths:
-      - "backend/agent_engine.py"
-      - "tests/test_agent_engine.py"
-      - ".github/workflows/umai-agent-tests.yml"
   push:
     branches:
       - main
       - umai-agent-engine-clean
-    paths:
-      - "backend/agent_engine.py"
-      - "tests/test_agent_engine.py"
-      - ".github/workflows/umai-agent-tests.yml"
 
 permissions:
   contents: read
