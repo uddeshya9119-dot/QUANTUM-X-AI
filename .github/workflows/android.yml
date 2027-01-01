@@ -42,7 +42,7 @@ jobs:
           s = p.read_text()
           permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
           if permission not in s:
-              s = s.replace('<application', permission + '\\n    <application', 1)
+              s = s.replace('<application', permission + '\n    <application', 1)
           p.write_text(s)
           PY
       - name: Add native Android app launcher
@@ -156,9 +156,11 @@ jobs:
           s = p.read_text()
           if "import com.umai.assistant.AppLauncherPlugin;" not in s:
               s = s.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport com.umai.assistant.AppLauncherPlugin;")
+          if "import com.umai.assistant.SpeechRecognitionPlugin;" not in s:
+              s = s.replace("import com.umai.assistant.AppLauncherPlugin;", "import com.umai.assistant.AppLauncherPlugin;\nimport com.umai.assistant.SpeechRecognitionPlugin;")
           marker = "public class MainActivity extends BridgeActivity {"
           if "registerPlugin(AppLauncherPlugin.class);" not in s:
-              s = s.replace(marker, marker + "\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(AppLauncherPlugin.class);\n        super.onCreate(savedInstanceState);\n    }")
+              s = s.replace(marker, marker + "\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(AppLauncherPlugin.class);\n        registerPlugin(SpeechRecognitionPlugin.class);\n        super.onCreate(savedInstanceState);\n    }")
           p.write_text(s)
           PY
           sed -n '1,80p' "$MAIN_ACTIVITY"
