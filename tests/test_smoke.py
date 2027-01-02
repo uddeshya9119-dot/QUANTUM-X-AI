@@ -38,6 +38,9 @@ class Smoke(unittest.TestCase):
         caps = TestClient(app).get("/capabilities")
         self.assertEqual(caps.status_code, 200)
         self.assertIn("browser_automation", caps.json())
+        self.assertEqual(caps.json()["voice"], "android_native_speech_with_browser_fallback")
+        self.assertFalse(caps.json()["gmail_calendar_oauth"])
+        self.assertIn("background_worker_process", caps.json())
 
     def test_workflow(self):
         with tempfile.TemporaryDirectory() as tmp:
