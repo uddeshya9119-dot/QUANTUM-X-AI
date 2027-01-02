@@ -1,4 +1,5 @@
 import os
+import time
 import base64
 import httpx
 
@@ -87,6 +88,13 @@ async def capabilities():
     for name, key_env, _url, model_env in EXTRA_PROVIDERS:
         if os.getenv(key_env) and os.getenv(model_env):
             configured.append(name)
+    heartbeat_path = os.getenv("UM_WORKER_HEARTBEAT_FILE", "/tmp/umai-worker-heartbeat")
+    worker_running = False
+    try:
+        worker_running = time.time() - os.path.getmtime(heartbeat_path) < 120
+    except OSError:
+        pass
+    queue_configured = bool(os.getenv("UM_WORKER_TOKEN") and os.getenv("UM_TASK_DB"))
     return {
         "service": "UM AI",
         "chat": bool(configured),
@@ -96,11 +104,13 @@ async def capabilities():
         "reference_lookup": True,
         "research": "live_web_search_plus_ai_synthesis" if configured else "live_web_search_only",
         "browser_automation": False,
-        "voice": "browser_web_speech",
+        "voice": "android_native_speech_with_browser_fallback",
         "local_browser_memory": True,
         "cloud_memory": False,
-        "background_queue": bool(os.getenv("UM_WORKER_TOKEN") and os.getenv("UM_TASK_DB")),
-        "background_worker_process": False
+        "gmail_calendar_oauth": False,
+        "gmail_calendar_note": "Google OAuth is not implemented/configured in this deployment.",
+        "background_queue": queue_configured,
+        "background_worker_process": worker_running
     }
 
 @app.get("/health")
