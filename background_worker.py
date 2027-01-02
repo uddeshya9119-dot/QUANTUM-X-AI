@@ -63,7 +63,14 @@ def stop(tid: str, x_worker_token: str = Header(default="")):
 
 async def work():
     from main import team, TeamRequest
+    heartbeat_path = os.environ.get("UM_WORKER_HEARTBEAT_FILE", "/tmp/umai-worker-heartbeat")
     while True:
+        # A fresh heartbeat lets the API report whether a separate worker is alive.
+        try:
+            with open(heartbeat_path, "w", encoding="utf-8") as heartbeat:
+                heartbeat.write(str(time.time()))
+        except OSError:
+            pass
         lease = str(uuid.uuid4())
         now = time.time()
         with db() as c:
